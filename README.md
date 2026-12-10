@@ -133,7 +133,7 @@ Merges to `main` (and work on feature branches) do **not** deploy the live site.
    git push origin v1.2.3
    ```
 
-3. Pushing the tag runs the **Draft release** workflow, which opens a **draft** GitHub Release (with generated notes). Nothing is deployed yet.
+3. Pushing the tag runs [CI](https://github.com/eldnetwork/eld-blockchain-explorer/actions/workflows/ci.yml) on that tag and the **Draft release** workflow, which opens a **draft** GitHub Release (with generated notes). Nothing is deployed yet. Wait for CI on the tag to pass before publishing.
 4. Review the draft under [Releases](https://github.com/eldnetwork/eld-blockchain-explorer/releases), edit notes if needed, then **Publish release**.
 5. Publishing triggers the **Deploy production** workflow, which builds the tagged commit and updates [explorer.eld.network](https://explorer.eld.network).
 
