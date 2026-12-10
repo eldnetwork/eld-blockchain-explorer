@@ -21,39 +21,26 @@ function TransactionsList() {
   const transactionsPerPage = 20;
   const {
     transactions,
-    pagination,
     loading,
     error,
     isInitialLoad,
     activePage,
-    pagerJumping,
     canGoOlder,
     canGoNewer,
     canGoFirst,
-    canGoLast,
     goOlder,
     goNewer,
     goToFirst,
-    goToLast,
   } = useTransactions(transactionsPerPage);
   const navigate = useNavigate();
 
-  const pagerDisabled = loading || pagerJumping;
+  const pagerDisabled = loading;
 
   const goToTransaction = (hash) => {
     navigate(`/tx/${hash}`);
   };
 
-  const metaLabel =
-    pagination.total != null ? (
-      <>
-        Page {activePage + 1}
-        {' · '}
-        {pagination.total.toLocaleString()} indexed
-      </>
-    ) : (
-      <>Page {activePage + 1}</>
-    );
+  const metaLabel = <>Page {activePage + 1}</>;
 
   const formatDateTime = (timestamp) => {
     if (!timestamp || timestamp === 'N/A') return 'N/A';
@@ -142,21 +129,6 @@ function TransactionsList() {
             sx={{ borderRadius: `${BORDER_RADIUS} !important` }}
           >
             &gt;&gt;
-          </Button>
-          <Button
-            title="Oldest txs"
-            className="explorer-home__pager-btn"
-            onClick={() => void goToLast()}
-            disabled={!canGoLast || pagerDisabled}
-            variant="ghost"
-            fontFamily="mono"
-            bg="transparent"
-            border="none"
-            _hover={{ bg: 'transparent', color: 'white' }}
-            _active={{ bg: 'transparent' }}
-            sx={{ borderRadius: `${BORDER_RADIUS} !important` }}
-          >
-            &gt;|
           </Button>
         </HStack>
       </HStack>
@@ -351,21 +323,6 @@ function TransactionsList() {
           sx={{ borderRadius: `${BORDER_RADIUS} !important` }}
         >
           &gt;&gt;
-        </Button>
-        <Button
-          title="Oldest txs"
-          className="explorer-home__pager-btn"
-          onClick={() => void goToLast()}
-          disabled={!canGoLast || pagerDisabled}
-          variant="ghost"
-          fontFamily="mono"
-          bg="transparent"
-          border="none"
-          _hover={{ bg: 'transparent', color: 'white' }}
-          _active={{ bg: 'transparent' }}
-          sx={{ borderRadius: `${BORDER_RADIUS} !important` }}
-        >
-          &gt;|
         </Button>
       </HStack>
     </Box>

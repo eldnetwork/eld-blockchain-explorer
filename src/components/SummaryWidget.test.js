@@ -85,6 +85,7 @@ describe('SummaryWidget', () => {
     expect(screen.getByText('22,020,096')).toBeInTheDocument();
     expect(screen.getByText('2 days')).toHaveAttribute('title', '172800000000000');
     expect(screen.getByText('ed25519')).toBeInTheDocument();
+    expect(screen.getByText('Protocol Version')).toBeInTheDocument();
 
     const proposer = screen.getByRole('link', {
       name: /00B808B6728B30E5AC2B3A0F3250BD53D0D09354/,

@@ -44,7 +44,9 @@ async function fetchTransactionsPage(limit, continuation, { signal } = {}) {
 }
 
 /**
- * Chronological GET /transactions: first page omits after_*; older pages send after_* from last row.
+ * Chronological GET /transactions (unfiltered home list).
+ * First page omits after_*; older pages send after_* from the last row.
+ * Pages move with `has_next` only. There is no jump to the oldest page.
  *
  * @param {number} pageSize
  */
@@ -69,21 +71,9 @@ function useTransactions(pageSize = DEFAULT_PAGE_SIZE) {
   const [resolvedKey, setResolvedKey] = useState(null);
   const [error, setError] = useState(null);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
-  const [pagerJumping, setPagerJumping] = useState(false);
 
   const pageSizeRef = useRef(pageSize);
   pageSizeRef.current = pageSize;
-
-  const abortRef = useRef(/** @type {AbortController | null} */ (null));
-  const mountedRef = useRef(true);
-  useEffect(() => {
-    mountedRef.current = true;
-    abortRef.current = new AbortController();
-    return () => {
-      mountedRef.current = false;
-      abortRef.current?.abort();
-    };
-  }, []);
 
   const loadPage = useCallback(async (continuation, isRefresh = false, signal) => {
     try {
@@ -126,7 +116,7 @@ function useTransactions(pageSize = DEFAULT_PAGE_SIZE) {
     return () => ac.abort();
   }, [activePage, continuation, loadPage]);
 
-  useOnHeightChange(latestHeight, pageVisible && !pagerJumping && activePage === 0, () => {
+  useOnHeightChange(latestHeight, pageVisible && activePage === 0, () => {
     const ac = new AbortController();
     loadPage(continuation, true, ac.signal);
     return () => ac.abort();
@@ -153,57 +143,9 @@ function useTransactions(pageSize = DEFAULT_PAGE_SIZE) {
     setActivePage(0);
   }, []);
 
-  const goToLast = useCallback(async () => {
-    setPagerJumping(true);
-    setError(null);
-    try {
-      const lim = pageSizeRef.current;
-      const signal = abortRef.current?.signal;
-      const nextBoundaries = [null];
-      let cont = null;
-      for (;;) {
-        if (!mountedRef.current || signal?.aborted) {
-          return;
-        }
-        const { transactions: txs, pagination: pag } = await fetchTransactionsPage(lim, cont, {
-          signal,
-        });
-        if (!txs.length) {
-          break;
-        }
-        if (!pag.has_next) {
-          break;
-        }
-        const last = txs[txs.length - 1];
-        const nextB = {
-          after_height: last.block_height,
-          after_index: last.block_index,
-        };
-        nextBoundaries.push(nextB);
-        cont = nextB;
-      }
-      if (!mountedRef.current || signal?.aborted) {
-        return;
-      }
-      const lastIdx = Math.max(0, nextBoundaries.length - 1);
-      setBoundaries(nextBoundaries);
-      setActivePage(lastIdx);
-    } catch (err) {
-      if (isAbortError(err)) return;
-      if (mountedRef.current) {
-        setError(err instanceof Error ? err.message : String(err));
-      }
-    } finally {
-      if (mountedRef.current) {
-        setPagerJumping(false);
-      }
-    }
-  }, []);
-
   const canGoOlder = pagination.has_next && transactions.length > 0;
   const canGoNewer = activePage > 0;
   const canGoFirst = activePage > 0;
-  const canGoLast = canGoOlder;
 
   return {
     transactions,
@@ -212,15 +154,12 @@ function useTransactions(pageSize = DEFAULT_PAGE_SIZE) {
     error: visibleError,
     isInitialLoad,
     activePage,
-    pagerJumping,
     canGoOlder,
     canGoNewer,
     canGoFirst,
-    canGoLast,
     goOlder,
     goNewer,
     goToFirst,
-    goToLast,
     refetch: () => loadPage(continuation),
   };
 }

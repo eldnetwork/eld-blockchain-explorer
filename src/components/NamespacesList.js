@@ -16,24 +16,20 @@ function NamespacesList() {
   const namespacesPerPage = 20;
   const {
     namespaces,
-    pagination,
     loading,
     error,
     isInitialLoad,
     activePage,
-    pagerJumping,
     canGoOlder,
     canGoNewer,
     canGoFirst,
-    canGoLast,
     goOlder,
     goNewer,
     goToFirst,
-    goToLast,
   } = useNamespaces(namespacesPerPage);
   const navigate = useNavigate();
 
-  const pagerDisabled = loading || pagerJumping;
+  const pagerDisabled = loading;
 
   const goToNamespace = (slug) => {
     navigate(`/namespaces/${encodeURIComponent(slug)}`);
@@ -50,16 +46,7 @@ function NamespacesList() {
     if (address) navigate(`/account/${address}`);
   };
 
-  const metaLabel =
-    pagination.total != null ? (
-      <>
-        Page {activePage + 1}
-        {' · '}
-        {pagination.total.toLocaleString()} registered
-      </>
-    ) : (
-      <>Page {activePage + 1}</>
-    );
+  const metaLabel = <>Page {activePage + 1}</>;
 
   const pagerButtons = (
     <>
@@ -107,21 +94,6 @@ function NamespacesList() {
         sx={{ borderRadius: `${BORDER_RADIUS} !important` }}
       >
         &gt;&gt;
-      </Button>
-      <Button
-        title="Oldest namespaces"
-        className="explorer-home__pager-btn"
-        onClick={() => void goToLast()}
-        disabled={!canGoLast || pagerDisabled}
-        variant="ghost"
-        fontFamily="mono"
-        bg="transparent"
-        border="none"
-        _hover={{ bg: 'transparent', color: 'white' }}
-        _active={{ bg: 'transparent' }}
-        sx={{ borderRadius: `${BORDER_RADIUS} !important` }}
-      >
-        &gt;|
       </Button>
     </>
   );

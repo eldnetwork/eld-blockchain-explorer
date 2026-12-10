@@ -39,6 +39,9 @@ export async function fetchBlockTxResults(blockHeight, { signal } = {}) {
 }
 
 /**
+ * Loads indexer rows for one height. Filtered `/transactions?block_height=` omits
+ * `pagination.total` — walk with `has_next` / `after_*` only.
+ *
  * @param {number} blockHeight
  * @param {{ signal?: AbortSignal }} [options]
  */

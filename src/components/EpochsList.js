@@ -20,24 +20,20 @@ function EpochsList() {
   const epochsPerPage = 20;
   const {
     epochs,
-    pagination,
     loading,
     error,
     isInitialLoad,
     activePage,
-    pagerJumping,
     canGoOlder,
     canGoNewer,
     canGoFirst,
-    canGoLast,
     goOlder,
     goNewer,
     goToFirst,
-    goToLast,
   } = useEpochs(epochsPerPage, 'desc');
   const navigate = useNavigate();
 
-  const pagerDisabled = loading || pagerJumping;
+  const pagerDisabled = loading;
 
   const goToEpoch = (epoch) => {
     navigate(`/epoch/${epoch}`);
@@ -48,16 +44,7 @@ function EpochsList() {
     navigate(`/block/${startBlock}`);
   };
 
-  const metaLabel =
-    pagination.total != null ? (
-      <>
-        Page {activePage + 1}
-        {' · '}
-        {pagination.total.toLocaleString()} epochs
-      </>
-    ) : (
-      <>Page {activePage + 1}</>
-    );
+  const metaLabel = <>Page {activePage + 1}</>;
 
   const pagerButtons = (
     <>
@@ -105,21 +92,6 @@ function EpochsList() {
         sx={{ borderRadius: `${BORDER_RADIUS} !important` }}
       >
         &gt;&gt;
-      </Button>
-      <Button
-        title="Oldest epochs"
-        className="explorer-home__pager-btn"
-        onClick={() => void goToLast()}
-        disabled={!canGoLast || pagerDisabled}
-        variant="ghost"
-        fontFamily="mono"
-        bg="transparent"
-        border="none"
-        _hover={{ bg: 'transparent', color: 'white' }}
-        _active={{ bg: 'transparent' }}
-        sx={{ borderRadius: `${BORDER_RADIUS} !important` }}
-      >
-        &gt;|
       </Button>
     </>
   );

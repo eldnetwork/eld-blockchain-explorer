@@ -15,6 +15,7 @@
 .DS_Store
 .env
 .env.*
+.env*
 !.env.example
 scripts/deploy.local.sh
 scripts/invalidate.local.sh

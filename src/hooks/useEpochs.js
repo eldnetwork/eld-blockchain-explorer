@@ -44,6 +44,7 @@ async function fetchEpochsPage(limit, afterEpoch, order = 'desc', { signal } = {
 
 /**
  * Cursor-paginated GET /epochs (newest first by default).
+ * Pages move with `has_next` only. There is no jump to the oldest page.
  *
  * @param {number} pageSize
  * @param {'desc' | 'asc'} order
@@ -68,23 +69,11 @@ function useEpochs(pageSize = DEFAULT_PAGE_SIZE, order = 'desc') {
   const [resolvedKey, setResolvedKey] = useState(null);
   const [error, setError] = useState(null);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
-  const [pagerJumping, setPagerJumping] = useState(false);
 
   const pageSizeRef = useRef(pageSize);
   pageSizeRef.current = pageSize;
   const orderRef = useRef(order);
   orderRef.current = order;
-
-  const abortRef = useRef(/** @type {AbortController | null} */ (null));
-  const mountedRef = useRef(true);
-  useEffect(() => {
-    mountedRef.current = true;
-    abortRef.current = new AbortController();
-    return () => {
-      mountedRef.current = false;
-      abortRef.current?.abort();
-    };
-  }, []);
 
   const loadPage = useCallback(async (afterEpoch, isRefresh = false, signal) => {
     try {
@@ -124,7 +113,7 @@ function useEpochs(pageSize = DEFAULT_PAGE_SIZE, order = 'desc') {
     return () => ac.abort();
   }, [activePage, afterEpoch, loadPage]);
 
-  useOnHeightChange(latestHeight, pageVisible && !pagerJumping && activePage === 0, () => {
+  useOnHeightChange(latestHeight, pageVisible && activePage === 0, () => {
     const ac = new AbortController();
     loadPage(afterEpoch, true, ac.signal);
     return () => ac.abort();
@@ -148,54 +137,9 @@ function useEpochs(pageSize = DEFAULT_PAGE_SIZE, order = 'desc') {
     setActivePage(0);
   }, []);
 
-  const goToLast = useCallback(async () => {
-    setPagerJumping(true);
-    setError(null);
-    try {
-      const lim = pageSizeRef.current;
-      const ord = orderRef.current;
-      const signal = abortRef.current?.signal;
-      const nextBoundaries = [null];
-      let cont = null;
-      for (;;) {
-        if (!mountedRef.current || signal?.aborted) {
-          return;
-        }
-        const { epochs: rows, pagination: pag } = await fetchEpochsPage(lim, cont, ord, {
-          signal,
-        });
-        if (!rows.length) {
-          break;
-        }
-        if (!pag.has_next) {
-          break;
-        }
-        const last = rows[rows.length - 1];
-        nextBoundaries.push(last.epoch);
-        cont = last.epoch;
-      }
-      if (!mountedRef.current || signal?.aborted) {
-        return;
-      }
-      const lastIdx = Math.max(0, nextBoundaries.length - 1);
-      setBoundaries(nextBoundaries);
-      setActivePage(lastIdx);
-    } catch (err) {
-      if (isAbortError(err)) return;
-      if (mountedRef.current) {
-        setError(err instanceof Error ? err.message : String(err));
-      }
-    } finally {
-      if (mountedRef.current) {
-        setPagerJumping(false);
-      }
-    }
-  }, []);
-
   const canGoOlder = pagination.has_next && epochs.length > 0;
   const canGoNewer = activePage > 0;
   const canGoFirst = activePage > 0;
-  const canGoLast = canGoOlder;
 
   return {
     epochs,
@@ -204,15 +148,12 @@ function useEpochs(pageSize = DEFAULT_PAGE_SIZE, order = 'desc') {
     error: visibleError,
     isInitialLoad,
     activePage,
-    pagerJumping,
     canGoOlder,
     canGoNewer,
     canGoFirst,
-    canGoLast,
     goOlder,
     goNewer,
     goToFirst,
-    goToLast,
     refetch: () => loadPage(afterEpoch),
   };
 }

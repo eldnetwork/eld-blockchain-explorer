@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Box,
@@ -15,7 +15,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faClock } from '@fortawesome/free-regular-svg-icons';
 import { faMessage } from '@fortawesome/free-solid-svg-icons';
 import AsciiBox from './AsciiBox';
-import usePinboardPosts, { findLastPinboardPostsPageIndex } from '../hooks/usePinboardPosts';
+import usePinboardPosts from '../hooks/usePinboardPosts';
 import { BORDER_RADIUS } from '../utils/constants';
 import { normalizeAccountAddress } from '../utils/accountAddress';
 
@@ -43,36 +43,14 @@ function statusLabel(status) {
 
 function PinboardContentList() {
   const [page, setPage] = useState(0);
-  const [pageJumping, setPageJumping] = useState(false);
   const navigate = useNavigate();
-  const mountedRef = useRef(true);
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-    };
-  }, []);
 
   const { items, hasMore, loading, error } = usePinboardPosts(page, POSTS_PER_PAGE, 'desc');
 
-  const pagerDisabled = loading || pageJumping;
+  const pagerDisabled = loading;
 
   function goToFirst() {
     setPage(0);
-  }
-
-  async function goToLast() {
-    setPageJumping(true);
-    try {
-      const lastIndex = await findLastPinboardPostsPageIndex(POSTS_PER_PAGE, 'desc');
-      if (mountedRef.current) {
-        setPage(lastIndex);
-      }
-    } finally {
-      if (mountedRef.current) {
-        setPageJumping(false);
-      }
-    }
   }
 
   function goToPrevious() {
@@ -120,7 +98,7 @@ function PinboardContentList() {
         </Heading>
         <HStack className="explorer-home__pager" spacing={2}>
           <Button
-            title="First page"
+            title="Newest posts"
             className="explorer-home__pager-btn"
             onClick={goToFirst}
             disabled={page === 0 || pagerDisabled}
@@ -135,7 +113,7 @@ function PinboardContentList() {
             |&lt;
           </Button>
           <Button
-            title="Previous page"
+            title="Newer posts"
             className="explorer-home__pager-btn"
             onClick={goToPrevious}
             disabled={page === 0 || pagerDisabled}
@@ -150,7 +128,7 @@ function PinboardContentList() {
             &lt;&lt;
           </Button>
           <Button
-            title="Next page"
+            title="Older posts"
             className="explorer-home__pager-btn"
             onClick={goToNext}
             disabled={!hasMore || pagerDisabled}
@@ -163,21 +141,6 @@ function PinboardContentList() {
             sx={{ borderRadius: `${BORDER_RADIUS} !important` }}
           >
             &gt;&gt;
-          </Button>
-          <Button
-            title="Last page"
-            className="explorer-home__pager-btn"
-            onClick={() => void goToLast()}
-            disabled={!hasMore || pagerDisabled}
-            variant="ghost"
-            fontFamily="mono"
-            bg="transparent"
-            border="none"
-            _hover={{ bg: 'transparent', color: 'white' }}
-            _active={{ bg: 'transparent' }}
-            sx={{ borderRadius: `${BORDER_RADIUS} !important` }}
-          >
-            &gt;|
           </Button>
         </HStack>
       </HStack>
@@ -195,7 +158,7 @@ function PinboardContentList() {
         pt={0}
         style={{ marginTop: '-5px' }}
       >
-        {loading || pageJumping ? (
+        {loading ? (
           Array(POSTS_PER_PAGE)
             .fill(0)
             .map((_, index) => (
@@ -294,7 +257,7 @@ function PinboardContentList() {
         justify="flex-end"
       >
         <Button
-          title="First page"
+          title="Newest posts"
           className="explorer-home__pager-btn"
           onClick={goToFirst}
           disabled={page === 0 || pagerDisabled}
@@ -309,7 +272,7 @@ function PinboardContentList() {
           |&lt;
         </Button>
         <Button
-          title="Previous page"
+          title="Newer posts"
           className="explorer-home__pager-btn"
           onClick={goToPrevious}
           disabled={page === 0 || pagerDisabled}
@@ -324,7 +287,7 @@ function PinboardContentList() {
           &lt;&lt;
         </Button>
         <Button
-          title="Next page"
+          title="Older posts"
           className="explorer-home__pager-btn"
           onClick={goToNext}
           disabled={!hasMore || pagerDisabled}
@@ -337,21 +300,6 @@ function PinboardContentList() {
           sx={{ borderRadius: `${BORDER_RADIUS} !important` }}
         >
           &gt;&gt;
-        </Button>
-        <Button
-          title="Last page"
-          className="explorer-home__pager-btn"
-          onClick={() => void goToLast()}
-          disabled={!hasMore || pagerDisabled}
-          variant="ghost"
-          fontFamily="mono"
-          bg="transparent"
-          border="none"
-          _hover={{ bg: 'transparent', color: 'white' }}
-          _active={{ bg: 'transparent' }}
-          sx={{ borderRadius: `${BORDER_RADIUS} !important` }}
-        >
-          &gt;|
         </Button>
       </HStack>
     </Box>

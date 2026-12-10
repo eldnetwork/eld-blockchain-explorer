@@ -117,7 +117,7 @@ function consensusFields(params) {
     });
   }
   if (version.app_version != null) {
-    fields.push({ label: 'App version', value: String(version.app_version) });
+    fields.push({ label: 'Protocol Version', value: String(version.app_version) });
   }
   return fields;
 }

@@ -5,6 +5,9 @@ const PAGE_LIMIT = 50;
 /** Safety cap ~10k txs for one account fetch. */
 const MAX_PAGES = 200;
 
+/**
+ * Filtered `/transactions?sender=` omits `pagination.total`. Page with `has_next` + `after_*` only.
+ */
 async function fetchSenderPage(senderAddress, continuation, { signal } = {}) {
   const params = new URLSearchParams({
     limit: String(PAGE_LIMIT),
@@ -39,6 +42,7 @@ async function fetchAllSenderTransactions(senderAddress, signal) {
     }
     aggregated.push(...batch);
 
+    // Filtered responses have no `total`; stop when the indexer says there is no next page.
     const hasNext =
       batch.length > 0 && data.pagination != null ? Boolean(data.pagination.has_next) : false;
     if (!hasNext) break;
