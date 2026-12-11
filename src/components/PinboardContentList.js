@@ -45,7 +45,14 @@ function PinboardContentList() {
   const [page, setPage] = useState(0);
   const navigate = useNavigate();
 
-  const { items, hasMore, loading, error } = usePinboardPosts(page, POSTS_PER_PAGE, 'desc');
+  const { items, hasMore, loading, error, isInitialLoad } = usePinboardPosts(
+    page,
+    POSTS_PER_PAGE,
+    'desc',
+    {
+      onHistoryFloorChange: () => setPage(0),
+    },
+  );
 
   const pagerDisabled = loading;
 
@@ -158,7 +165,7 @@ function PinboardContentList() {
         pt={0}
         style={{ marginTop: '-5px' }}
       >
-        {loading ? (
+        {isInitialLoad || loading ? (
           Array(POSTS_PER_PAGE)
             .fill(0)
             .map((_, index) => (

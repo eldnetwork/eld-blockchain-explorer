@@ -87,3 +87,34 @@ export function clampRetainedPage(page, latestHeight, historyFloor, pageSize) {
   }
   return Math.min(Math.floor(n), totalPages);
 }
+
+/**
+ * @param {unknown} height
+ * @param {number} historyFloor
+ * @returns {boolean}
+ */
+export function isRetainedHeight(height, historyFloor) {
+  const h = Number(height);
+  return Number.isFinite(h) && h >= historyFloor;
+}
+
+/**
+ * Newest-first page: keep rows at/above the floor and stop “older” once the page
+ * hits pruned history (filtered rows or last height at the floor).
+ *
+ * @template T
+ * @param {T[]} rows
+ * @param {boolean} apiHasNext
+ * @param {(row: T) => unknown} getHeight
+ * @param {number} historyFloor
+ * @returns {{ rows: T[], hasOlder: boolean }}
+ */
+export function applyRetainedHeightPage(rows, apiHasNext, getHeight, historyFloor) {
+  const list = Array.isArray(rows) ? rows : [];
+  const retained = list.filter((row) => isRetainedHeight(getHeight(row), historyFloor));
+  const droppedBelowFloor = retained.length < list.length;
+  // Stop once this page already crossed into pruned heights. Rows at the floor
+  // height may still have older siblings, so keep trusting `apiHasNext` then.
+  const hasOlder = !droppedBelowFloor && retained.length > 0 && Boolean(apiHasNext);
+  return { rows: retained, hasOlder };
+}

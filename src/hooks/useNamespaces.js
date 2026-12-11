@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { indexerGet, isAbortError } from '../api';
+import { applyRetainedHeightPage } from '../utils/historyFloor';
+import useHistoryFloor from './useHistoryFloor';
 import useLatestHeight from './useLatestHeight';
 import useOnHeightChange from './useOnHeightChange';
 import usePageVisible from './usePageVisible';
@@ -36,7 +38,7 @@ async function fetchNamespacesPage(limit, continuation, { signal } = {}) {
 
 /**
  * Paginated GET /v1/namespaces: newest registrations first.
- * Pages move with `has_next` only. There is no jump to the oldest page.
+ * Keeps rows whose `registered_height` is at/above the summary history floor.
  *
  * @param {number} pageSize
  */
@@ -48,6 +50,7 @@ function continuationKey(continuation) {
 function useNamespaces(pageSize = DEFAULT_PAGE_SIZE) {
   const latestHeight = useLatestHeight();
   const pageVisible = usePageVisible();
+  const { historyFloor, ready: floorReady } = useHistoryFloor();
   const [namespaces, setNamespaces] = useState([]);
   const [pagination, setPagination] = useState({
     limit: pageSize,
@@ -63,6 +66,9 @@ function useNamespaces(pageSize = DEFAULT_PAGE_SIZE) {
 
   const pageSizeRef = useRef(pageSize);
   pageSizeRef.current = pageSize;
+  const historyFloorRef = useRef(historyFloor);
+  historyFloorRef.current = historyFloor;
+  const prevFloorRef = useRef(/** @type {number | null} */ (null));
 
   const loadPage = useCallback(async (continuation, isRefresh = false, signal) => {
     try {
@@ -71,10 +77,16 @@ function useNamespaces(pageSize = DEFAULT_PAGE_SIZE) {
         signal,
       });
       if (signal?.aborted) return;
-      setNamespaces(rows);
+      const { rows: retained, hasOlder } = applyRetainedHeightPage(
+        rows,
+        Boolean(pag.has_next),
+        (row) => row.registered_height,
+        historyFloorRef.current,
+      );
+      setNamespaces(retained);
       setPagination({
         limit: pag.limit ?? lim,
-        has_next: Boolean(pag.has_next),
+        has_next: hasOlder,
         total: pag.total == null ? null : Number(pag.total),
       });
       setError(null);
@@ -90,18 +102,32 @@ function useNamespaces(pageSize = DEFAULT_PAGE_SIZE) {
     }
   }, []);
 
+  useEffect(() => {
+    if (!floorReady) return;
+    if (prevFloorRef.current == null) {
+      prevFloorRef.current = historyFloor;
+      return;
+    }
+    if (prevFloorRef.current !== historyFloor) {
+      prevFloorRef.current = historyFloor;
+      setBoundaries([null]);
+      setActivePage(0);
+    }
+  }, [floorReady, historyFloor]);
+
   const continuation = boundaries[activePage] ?? null;
   const requestKey = continuationKey(continuation);
-  const loading = resolvedKey !== requestKey;
-  const visibleError = resolvedKey === requestKey ? error : null;
+  const loading = !floorReady || resolvedKey !== requestKey;
+  const visibleError = floorReady && resolvedKey === requestKey ? error : null;
 
   useEffect(() => {
+    if (!floorReady) return undefined;
     const ac = new AbortController();
     loadPage(continuation, false, ac.signal);
     return () => ac.abort();
-  }, [activePage, continuation, loadPage]);
+  }, [activePage, continuation, loadPage, floorReady, historyFloor]);
 
-  useOnHeightChange(latestHeight, pageVisible && activePage === 0, () => {
+  useOnHeightChange(latestHeight, floorReady && pageVisible && activePage === 0, () => {
     const ac = new AbortController();
     loadPage(continuation, true, ac.signal);
     return () => ac.abort();
@@ -110,6 +136,8 @@ function useNamespaces(pageSize = DEFAULT_PAGE_SIZE) {
   const goOlder = useCallback(() => {
     if (!namespaces.length || !pagination.has_next) return;
     const last = namespaces[namespaces.length - 1];
+    if (!Number.isFinite(Number(last.registered_height))) return;
+    if (Number(last.registered_height) < historyFloorRef.current) return;
     const nextBoundary = {
       after_registered_height: last.registered_height,
       after_namespace_slug: last.namespace_slug,
@@ -137,7 +165,7 @@ function useNamespaces(pageSize = DEFAULT_PAGE_SIZE) {
     pagination,
     loading,
     error: visibleError,
-    isInitialLoad,
+    isInitialLoad: !floorReady || isInitialLoad,
     activePage,
     canGoOlder,
     canGoNewer,

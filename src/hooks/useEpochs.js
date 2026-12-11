@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { indexerGet, isAbortError } from '../api';
+import { applyRetainedHeightPage } from '../utils/historyFloor';
+import useHistoryFloor from './useHistoryFloor';
 import useLatestHeight from './useLatestHeight';
 import useOnHeightChange from './useOnHeightChange';
 import usePageVisible from './usePageVisible';
@@ -44,7 +46,7 @@ async function fetchEpochsPage(limit, afterEpoch, order = 'desc', { signal } = {
 
 /**
  * Cursor-paginated GET /epochs (newest first by default).
- * Pages move with `has_next` only. There is no jump to the oldest page.
+ * Keeps epochs whose `start_block` is at/above the summary history floor.
  *
  * @param {number} pageSize
  * @param {'desc' | 'asc'} order
@@ -56,6 +58,7 @@ function afterEpochKey(afterEpoch) {
 function useEpochs(pageSize = DEFAULT_PAGE_SIZE, order = 'desc') {
   const latestHeight = useLatestHeight();
   const pageVisible = usePageVisible();
+  const { historyFloor, ready: floorReady } = useHistoryFloor();
   const [epochs, setEpochs] = useState([]);
   const [pagination, setPagination] = useState({
     limit: pageSize,
@@ -74,6 +77,9 @@ function useEpochs(pageSize = DEFAULT_PAGE_SIZE, order = 'desc') {
   pageSizeRef.current = pageSize;
   const orderRef = useRef(order);
   orderRef.current = order;
+  const historyFloorRef = useRef(historyFloor);
+  historyFloorRef.current = historyFloor;
+  const prevFloorRef = useRef(/** @type {number | null} */ (null));
 
   const loadPage = useCallback(async (afterEpoch, isRefresh = false, signal) => {
     try {
@@ -83,10 +89,16 @@ function useEpochs(pageSize = DEFAULT_PAGE_SIZE, order = 'desc') {
         signal,
       });
       if (signal?.aborted) return;
-      setEpochs(rows);
+      const { rows: retained, hasOlder } = applyRetainedHeightPage(
+        rows,
+        Boolean(pag.has_next),
+        (epoch) => epoch.start_block,
+        historyFloorRef.current,
+      );
+      setEpochs(retained);
       setPagination({
         limit: pag.limit ?? lim,
-        has_next: Boolean(pag.has_next),
+        has_next: hasOlder,
         total: pag.total == null ? null : Number(pag.total),
       });
       setError(null);
@@ -102,18 +114,32 @@ function useEpochs(pageSize = DEFAULT_PAGE_SIZE, order = 'desc') {
     }
   }, []);
 
+  useEffect(() => {
+    if (!floorReady) return;
+    if (prevFloorRef.current == null) {
+      prevFloorRef.current = historyFloor;
+      return;
+    }
+    if (prevFloorRef.current !== historyFloor) {
+      prevFloorRef.current = historyFloor;
+      setBoundaries([null]);
+      setActivePage(0);
+    }
+  }, [floorReady, historyFloor]);
+
   const afterEpoch = boundaries[activePage] ?? null;
   const requestKey = afterEpochKey(afterEpoch);
-  const loading = resolvedKey !== requestKey;
-  const visibleError = resolvedKey === requestKey ? error : null;
+  const loading = !floorReady || resolvedKey !== requestKey;
+  const visibleError = floorReady && resolvedKey === requestKey ? error : null;
 
   useEffect(() => {
+    if (!floorReady) return undefined;
     const ac = new AbortController();
     loadPage(afterEpoch, false, ac.signal);
     return () => ac.abort();
-  }, [activePage, afterEpoch, loadPage]);
+  }, [activePage, afterEpoch, loadPage, floorReady, historyFloor]);
 
-  useOnHeightChange(latestHeight, pageVisible && activePage === 0, () => {
+  useOnHeightChange(latestHeight, floorReady && pageVisible && activePage === 0, () => {
     const ac = new AbortController();
     loadPage(afterEpoch, true, ac.signal);
     return () => ac.abort();
@@ -122,6 +148,8 @@ function useEpochs(pageSize = DEFAULT_PAGE_SIZE, order = 'desc') {
   const goOlder = useCallback(() => {
     if (!epochs.length || !pagination.has_next) return;
     const last = epochs[epochs.length - 1];
+    if (!Number.isFinite(Number(last.start_block))) return;
+    if (Number(last.start_block) < historyFloorRef.current) return;
     const nextBoundary = last.epoch;
     const nextIdx = activePage + 1;
     setBoundaries((b) => [...b.slice(0, nextIdx), nextBoundary]);
@@ -146,7 +174,7 @@ function useEpochs(pageSize = DEFAULT_PAGE_SIZE, order = 'desc') {
     pagination,
     loading,
     error: visibleError,
-    isInitialLoad,
+    isInitialLoad: !floorReady || isInitialLoad,
     activePage,
     canGoOlder,
     canGoNewer,

@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import {
   GENESIS_HEIGHT,
+  applyRetainedHeightPage,
   clampRetainedPage,
   historyFloorFromSummary,
+  isRetainedHeight,
   retainedBlockRange,
   retainedHeightSpan,
   retainedTotalPages,
@@ -43,5 +45,28 @@ describe('retained block paging', () => {
     expect(clampRetainedPage(8, 149, 1, 20)).toBe(8);
     expect(clampRetainedPage(8, 149, 141, 20)).toBe(1);
     expect(clampRetainedPage(0, 149, 141, 20)).toBe(1);
+  });
+});
+
+describe('applyRetainedHeightPage', () => {
+  const height = (row) => row.h;
+
+  test('keeps rows at or above the floor and stops after a drop', () => {
+    expect(isRetainedHeight(141, 141)).toBe(true);
+    expect(isRetainedHeight(140, 141)).toBe(false);
+    const { rows, hasOlder } = applyRetainedHeightPage(
+      [{ h: 150 }, { h: 141 }, { h: 140 }],
+      true,
+      height,
+      141,
+    );
+    expect(rows.map((r) => r.h)).toEqual([150, 141]);
+    expect(hasOlder).toBe(false);
+  });
+
+  test('allows older when every row is retained', () => {
+    const { rows, hasOlder } = applyRetainedHeightPage([{ h: 160 }, { h: 141 }], true, height, 141);
+    expect(rows).toHaveLength(2);
+    expect(hasOlder).toBe(true);
   });
 });

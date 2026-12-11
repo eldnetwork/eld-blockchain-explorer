@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { indexerGet, isAbortError } from '../api';
+import { applyRetainedHeightPage } from '../utils/historyFloor';
+import useHistoryFloor from './useHistoryFloor';
 import useLatestHeight from './useLatestHeight';
 import useOnHeightChange from './useOnHeightChange';
 import usePageVisible from './usePageVisible';
@@ -44,9 +46,8 @@ async function fetchTransactionsPage(limit, continuation, { signal } = {}) {
 }
 
 /**
- * Chronological GET /transactions (unfiltered home list).
- * First page omits after_*; older pages send after_* from the last row.
- * Pages move with `has_next` only. There is no jump to the oldest page.
+ * Chronological GET /transactions (unfiltered home list), clamped to
+ * `summary.end_height + 1` via {@link useHistoryFloor}.
  *
  * @param {number} pageSize
  */
@@ -58,6 +59,7 @@ function continuationKey(continuation) {
 function useTransactions(pageSize = DEFAULT_PAGE_SIZE) {
   const latestHeight = useLatestHeight();
   const pageVisible = usePageVisible();
+  const { historyFloor, ready: floorReady } = useHistoryFloor();
   const [transactions, setTransactions] = useState([]);
   const [pagination, setPagination] = useState({
     limit: pageSize,
@@ -74,6 +76,9 @@ function useTransactions(pageSize = DEFAULT_PAGE_SIZE) {
 
   const pageSizeRef = useRef(pageSize);
   pageSizeRef.current = pageSize;
+  const historyFloorRef = useRef(historyFloor);
+  historyFloorRef.current = historyFloor;
+  const prevFloorRef = useRef(/** @type {number | null} */ (null));
 
   const loadPage = useCallback(async (continuation, isRefresh = false, signal) => {
     try {
@@ -86,10 +91,16 @@ function useTransactions(pageSize = DEFAULT_PAGE_SIZE) {
         },
       );
       if (signal?.aborted) return;
-      setTransactions(txs);
+      const { rows, hasOlder } = applyRetainedHeightPage(
+        txs,
+        Boolean(pag.has_next),
+        (tx) => tx.block_height,
+        historyFloorRef.current,
+      );
+      setTransactions(rows);
       setPagination({
         limit: pag.limit ?? lim,
-        has_next: Boolean(pag.has_next),
+        has_next: hasOlder,
         total: pag.total == null ? null : Number(pag.total),
       });
       setError(null);
@@ -105,18 +116,33 @@ function useTransactions(pageSize = DEFAULT_PAGE_SIZE) {
     }
   }, []);
 
+  // Floor moved up: drop deep pages that may sit in pruned history.
+  useEffect(() => {
+    if (!floorReady) return;
+    if (prevFloorRef.current == null) {
+      prevFloorRef.current = historyFloor;
+      return;
+    }
+    if (prevFloorRef.current !== historyFloor) {
+      prevFloorRef.current = historyFloor;
+      setBoundaries([null]);
+      setActivePage(0);
+    }
+  }, [floorReady, historyFloor]);
+
   const continuation = boundaries[activePage] ?? null;
   const requestKey = continuationKey(continuation);
-  const loading = resolvedKey !== requestKey;
-  const visibleError = resolvedKey === requestKey ? error : null;
+  const loading = !floorReady || resolvedKey !== requestKey;
+  const visibleError = floorReady && resolvedKey === requestKey ? error : null;
 
   useEffect(() => {
+    if (!floorReady) return undefined;
     const ac = new AbortController();
     loadPage(continuation, false, ac.signal);
     return () => ac.abort();
-  }, [activePage, continuation, loadPage]);
+  }, [activePage, continuation, loadPage, floorReady, historyFloor]);
 
-  useOnHeightChange(latestHeight, pageVisible && activePage === 0, () => {
+  useOnHeightChange(latestHeight, floorReady && pageVisible && activePage === 0, () => {
     const ac = new AbortController();
     loadPage(continuation, true, ac.signal);
     return () => ac.abort();
@@ -125,6 +151,8 @@ function useTransactions(pageSize = DEFAULT_PAGE_SIZE) {
   const goOlder = useCallback(() => {
     if (!transactions.length || !pagination.has_next) return;
     const last = transactions[transactions.length - 1];
+    if (!Number.isFinite(Number(last.block_height))) return;
+    if (Number(last.block_height) < historyFloorRef.current) return;
     const nextBoundary = {
       after_height: last.block_height,
       after_index: last.block_index,
@@ -152,7 +180,7 @@ function useTransactions(pageSize = DEFAULT_PAGE_SIZE) {
     pagination,
     loading,
     error: visibleError,
-    isInitialLoad,
+    isInitialLoad: !floorReady || isInitialLoad,
     activePage,
     canGoOlder,
     canGoNewer,
