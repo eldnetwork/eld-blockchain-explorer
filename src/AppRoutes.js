@@ -15,6 +15,7 @@ import SingleEpochPage from './pages/SingleEpochPage';
 import NamespacePage from './pages/NamespacePage';
 import HomePage from './pages/HomePage';
 import SearchPage from './pages/SearchPage';
+import SummaryPage from './pages/SummaryPage';
 import NotFoundPage from './pages/NotFoundPage';
 import RouteErrorBoundary from './components/RouteErrorBoundary';
 
@@ -37,6 +38,7 @@ function AppRoutes() {
         <Route path="/block/:height/tx/:index" element={<TransactionPage />} />
         <Route path="/block/:height" element={<BlockPage />} />
         <Route path="/blocks" element={<BlocksPage />} />
+        <Route path="/summary" element={<SummaryPage />} />
         <Route path="/validators" element={<ValidatorsPage />} />
         <Route path="/capacity-providers" element={<CapacityProvidersPage />} />
         <Route path="/storage-providers" element={<Navigate to="/capacity-providers" replace />} />

@@ -76,9 +76,9 @@ describe('SummaryWidget', () => {
     renderWidget();
 
     expect(screen.getByRole('heading', { name: 'Summary' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '5160' })).toHaveAttribute('href', '/block/5160');
+    expect(screen.getByRole('link', { name: '5160' })).toHaveAttribute('href', '/summary');
     expect(screen.getByRole('link', { name: '5162' })).toHaveAttribute('href', '/block/5162');
-    expect(screen.getByRole('link', { name: '1' })).toHaveAttribute('href', '/block/1');
+    expect(screen.getByRole('link', { name: '1' })).toHaveAttribute('href', '/summary');
     expect(screen.getByText(summary.summary_hash)).toBeInTheDocument();
     expect(screen.getByText(summary.last_block_id.hash)).toBeInTheDocument();
     expect(screen.getByText(`1 part · ${summary.last_block_id.parts.hash}`)).toBeInTheDocument();

@@ -1,6 +1,7 @@
 import { Link as RouterLink } from 'react-router-dom';
 import { Box, Heading, Skeleton, Text } from '@chakra-ui/react';
 import useChainSummary from '../hooks/useChainSummary';
+import { isHeightInSummary } from '../utils/historyFloor';
 import { normalizeAccountAddress } from '../utils/accountAddress';
 
 const HASH_FIELDS = [
@@ -13,8 +14,9 @@ const HASH_FIELDS = [
   ['consensus_hash', 'Consensus hash'],
 ];
 
-function heightPath(height) {
+function heightPath(height, summary) {
   if (typeof height !== 'string' || !/^\d+$/.test(height)) return null;
+  if (isHeightInSummary(height, summary)) return '/summary';
   return `/block/${height}`;
 }
 
@@ -122,8 +124,8 @@ function consensusFields(params) {
   return fields;
 }
 
-function HeightLink({ height }) {
-  const path = heightPath(height);
+function HeightLink({ height, summary }) {
+  const path = heightPath(height, summary);
   if (!path) {
     return <span className="explorer-home__summary-height-value">{height ?? 'N/A'}</span>;
   }
@@ -214,15 +216,15 @@ function SummaryBody({ summary }) {
       <div className="explorer-home__summary-heights">
         <div className="explorer-home__summary-height">
           <span className="explorer-home__stat-label">End height</span>
-          <HeightLink height={summary.end_height} />
+          <HeightLink height={summary.end_height} summary={summary} />
         </div>
         <div className="explorer-home__summary-height">
           <span className="explorer-home__stat-label">Validators changed</span>
-          <HeightLink height={summary.last_height_validators_changed} />
+          <HeightLink height={summary.last_height_validators_changed} summary={summary} />
         </div>
         <div className="explorer-home__summary-height">
           <span className="explorer-home__stat-label">Consensus params changed</span>
-          <HeightLink height={summary.last_height_consensus_params_changed} />
+          <HeightLink height={summary.last_height_consensus_params_changed} summary={summary} />
         </div>
       </div>
 

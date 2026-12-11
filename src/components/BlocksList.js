@@ -13,18 +13,31 @@ import {
 } from '@chakra-ui/react';
 import AsciiBox from './AsciiBox';
 import useBlocks, { BLOCKS_PER_PAGE } from '../hooks/useBlocks';
+import useHistoryFloor from '../hooks/useHistoryFloor';
+import { GENESIS_HEIGHT } from '../utils/historyFloor';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCube } from '@fortawesome/free-solid-svg-icons';
+import { faCube, faLayerGroup } from '@fortawesome/free-solid-svg-icons';
 import { faClock } from '@fortawesome/free-regular-svg-icons';
 import { BORDER_RADIUS } from '../utils/constants';
+
+function formatSummaryHash(hash) {
+  if (typeof hash !== 'string' || hash === '') return null;
+  if (hash.length <= 16) return hash;
+  return `${hash.slice(0, 8)}…${hash.slice(-6)}`;
+}
 
 function BlocksList() {
   const [page, setPage] = useState(1);
   const { blocks, totalPages, effectivePage, loading, error, isInitialLoad } = useBlocks(page);
+  const { summary, summaryEndHeight } = useHistoryFloor();
   const navigate = useNavigate();
 
   // useBlocks clamps when the summary floor moves up; navigate from that page.
   const displayPage = totalPages > 0 ? effectivePage : page;
+  const showSummaryRow =
+    !isInitialLoad && summaryEndHeight != null && summaryEndHeight >= GENESIS_HEIGHT;
+  const onOldestPage = totalPages === 0 || displayPage === totalPages;
+  const summaryRowVisible = showSummaryRow && onOldestPage;
 
   const goToPrevious = () => {
     if (displayPage > 1) setPage(displayPage - 1);
@@ -44,6 +57,10 @@ function BlocksList() {
 
   const goToBlock = (height) => {
     navigate(`/block/${height}`);
+  };
+
+  const goToSummary = () => {
+    navigate('/summary');
   };
 
   const formatDateTime = (dateTimeString) => {
@@ -122,7 +139,11 @@ function BlocksList() {
         Error: {error}
       </Box>
     );
-  if (!blocks.length && !loading && !isInitialLoad) return <Box p={4}>No blocks found</Box>;
+  if (!blocks.length && !loading && !isInitialLoad && !summaryRowVisible) {
+    return <Box p={4}>No blocks found</Box>;
+  }
+
+  const summaryHashLabel = formatSummaryHash(summary?.summary_hash);
 
   return (
     <Box className="explorer-home__list explorer-home__list--blocks" mt={4}>
@@ -238,6 +259,56 @@ function BlocksList() {
                 </AsciiBox>
               </ListItem>
             ))}
+        {summaryRowVisible ? (
+          <ListItem
+            key="chain-summary"
+            onClick={goToSummary}
+            cursor="pointer"
+            _hover={{ opacity: 0.8 }}
+            transition="all 0.2s"
+          >
+            <AsciiBox
+              className="explorer-home__list-item explorer-home__list-item--summary"
+              p={2}
+              borderRadius={BORDER_RADIUS}
+              boxShadow="sm"
+              fontFamily="mono"
+              fontSize="sm"
+              lineHeight="1.2"
+            >
+              <VStack spacing={2} align="stretch" display={{ base: 'flex', md: 'none' }}>
+                <HStack spacing={4} w="full" minW="0">
+                  <FontAwesomeIcon icon={faLayerGroup} flexShrink={0} />
+                  <Text className="explorer-home__block-height" flexShrink={0}>
+                    Summary
+                  </Text>
+                  <Text flex="1" textAlign="right" minW="0" isTruncated>
+                    #{GENESIS_HEIGHT} – #{summaryEndHeight}
+                  </Text>
+                </HStack>
+                {summaryHashLabel ? (
+                  <HStack spacing={1} className="explorer-home__list-time-row">
+                    <Text fontSize="sm" isTruncated>
+                      Hash {summaryHashLabel}
+                    </Text>
+                  </HStack>
+                ) : null}
+              </VStack>
+              <HStack spacing={4} w="full" display={{ base: 'none', md: 'flex' }}>
+                <FontAwesomeIcon icon={faLayerGroup} />
+                <Text w="120px" className="explorer-home__block-height">
+                  Summary
+                </Text>
+                <Text w="280px">
+                  #{GENESIS_HEIGHT} – #{summaryEndHeight}
+                </Text>
+                <Text w="180px" isTruncated>
+                  {summaryHashLabel ? `Hash ${summaryHashLabel}` : 'Pruned history'}
+                </Text>
+              </HStack>
+            </AsciiBox>
+          </ListItem>
+        ) : null}
       </List>
       <HStack
         className="explorer-home__pager explorer-home__pager--bottom"

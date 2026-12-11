@@ -331,6 +331,10 @@
   box-shadow: none !important;
 }
 
+.explorer-home__list-item--summary {
+  border-style: dashed !important;
+}
+
 .explorer-home__card {
   max-width: 100%;
   overflow: hidden;
