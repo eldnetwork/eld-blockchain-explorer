@@ -12,7 +12,7 @@ import {
   Skeleton,
 } from '@chakra-ui/react';
 import AsciiBox from './AsciiBox';
-import useBlocks from '../hooks/useBlocks';
+import useBlocks, { BLOCKS_PER_PAGE } from '../hooks/useBlocks';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCube } from '@fortawesome/free-solid-svg-icons';
 import { faClock } from '@fortawesome/free-regular-svg-icons';
@@ -20,17 +20,18 @@ import { BORDER_RADIUS } from '../utils/constants';
 
 function BlocksList() {
   const [page, setPage] = useState(1);
-  const { blocks, lastHeight, loading, error, isInitialLoad } = useBlocks(page);
+  const { blocks, totalPages, effectivePage, loading, error, isInitialLoad } = useBlocks(page);
   const navigate = useNavigate();
-  const blocksPerPage = 20;
-  const totalPages = Math.ceil(lastHeight / blocksPerPage);
+
+  // useBlocks clamps when the summary floor moves up; navigate from that page.
+  const displayPage = totalPages > 0 ? effectivePage : page;
 
   const goToPrevious = () => {
-    if (page > 1) setPage(page - 1);
+    if (displayPage > 1) setPage(displayPage - 1);
   };
 
   const goToNext = () => {
-    if (page < totalPages) setPage(page + 1);
+    if (displayPage < totalPages) setPage(displayPage + 1);
   };
 
   const goToFirst = () => {
@@ -47,11 +48,73 @@ function BlocksList() {
 
   const formatDateTime = (dateTimeString) => {
     if (!dateTimeString) return '';
-    // Parse ISO string like "2025-12-12T08:03:07.395128Z" to "2025-12-12 08:03:07"
     return dateTimeString.replace('T', ' ').split('.')[0];
   };
 
-  const isFirstPage = blocks.length > 0 && parseInt(blocks[blocks.length - 1].header.height) <= 0;
+  const pagerButtons = (
+    <>
+      <Button
+        title="Newest blocks"
+        className="explorer-home__pager-btn"
+        onClick={goToFirst}
+        disabled={displayPage <= 1 || loading || totalPages === 0}
+        variant="ghost"
+        fontFamily="mono"
+        bg="transparent"
+        border="none"
+        _hover={{ bg: 'transparent', color: 'white' }}
+        _active={{ bg: 'transparent' }}
+        sx={{ borderRadius: `${BORDER_RADIUS} !important` }}
+      >
+        |&lt;
+      </Button>
+      <Button
+        title="Newer blocks"
+        className="explorer-home__pager-btn"
+        onClick={goToPrevious}
+        disabled={displayPage <= 1 || loading || totalPages === 0}
+        variant="ghost"
+        fontFamily="mono"
+        bg="transparent"
+        border="none"
+        _hover={{ bg: 'transparent', color: 'white' }}
+        _active={{ bg: 'transparent' }}
+        sx={{ borderRadius: `${BORDER_RADIUS} !important` }}
+      >
+        &lt;&lt;
+      </Button>
+      <Button
+        title="Older blocks"
+        className="explorer-home__pager-btn"
+        onClick={goToNext}
+        disabled={displayPage >= totalPages || loading || totalPages === 0}
+        variant="ghost"
+        fontFamily="mono"
+        bg="transparent"
+        border="none"
+        _hover={{ bg: 'transparent', color: 'white' }}
+        _active={{ bg: 'transparent' }}
+        sx={{ borderRadius: `${BORDER_RADIUS} !important` }}
+      >
+        &gt;&gt;
+      </Button>
+      <Button
+        title="Oldest retained blocks"
+        className="explorer-home__pager-btn"
+        onClick={goToLast}
+        disabled={displayPage >= totalPages || loading || totalPages === 0}
+        variant="ghost"
+        fontFamily="mono"
+        bg="transparent"
+        border="none"
+        _hover={{ bg: 'transparent', color: 'white' }}
+        _active={{ bg: 'transparent' }}
+        sx={{ borderRadius: `${BORDER_RADIUS} !important` }}
+      >
+        &gt;|
+      </Button>
+    </>
+  );
 
   if (error)
     return (
@@ -78,68 +141,17 @@ function BlocksList() {
         >
           Blocks{' '}
           <Text className="explorer-home__list-meta" as="span" fontSize="sm" display="inline">
-            (Page {page} of {totalPages})
+            {totalPages > 0 ? (
+              <>
+                (Page {displayPage} of {totalPages})
+              </>
+            ) : (
+              <>(Page {displayPage})</>
+            )}
           </Text>
         </Heading>
         <HStack className="explorer-home__pager" spacing={2}>
-          <Button
-            title="First page"
-            className="explorer-home__pager-btn"
-            onClick={goToFirst}
-            disabled={page === 1 || loading}
-            variant="ghost"
-            fontFamily="mono"
-            bg="transparent"
-            border="none"
-            _hover={{ bg: 'transparent', color: 'white' }}
-            _active={{ bg: 'transparent' }}
-            sx={{ borderRadius: `${BORDER_RADIUS} !important` }}
-          >
-            |&lt;
-          </Button>
-          <Button
-            className="explorer-home__pager-btn"
-            onClick={goToPrevious}
-            disabled={isFirstPage || loading}
-            variant="ghost"
-            fontFamily="mono"
-            bg="transparent"
-            border="none"
-            _hover={{ bg: 'transparent', color: 'white' }}
-            _active={{ bg: 'transparent' }}
-            sx={{ borderRadius: `${BORDER_RADIUS} !important` }}
-          >
-            &lt;&lt;
-          </Button>
-          <Button
-            className="explorer-home__pager-btn"
-            onClick={goToNext}
-            disabled={page === totalPages || loading}
-            variant="ghost"
-            fontFamily="mono"
-            bg="transparent"
-            border="none"
-            _hover={{ bg: 'transparent', color: 'white' }}
-            _active={{ bg: 'transparent' }}
-            sx={{ borderRadius: `${BORDER_RADIUS} !important` }}
-          >
-            &gt;&gt;
-          </Button>
-          <Button
-            title="Last page"
-            className="explorer-home__pager-btn"
-            onClick={goToLast}
-            disabled={page === totalPages || loading}
-            variant="ghost"
-            fontFamily="mono"
-            bg="transparent"
-            border="none"
-            _hover={{ bg: 'transparent', color: 'white' }}
-            _active={{ bg: 'transparent' }}
-            sx={{ borderRadius: `${BORDER_RADIUS} !important` }}
-          >
-            &gt;|
-          </Button>
+          {pagerButtons}
         </HStack>
       </HStack>
       <List
@@ -150,8 +162,7 @@ function BlocksList() {
         style={{ marginTop: '-5px' }}
       >
         {isInitialLoad
-          ? // Show skeletons for initial load
-            Array(blocksPerPage)
+          ? Array(BLOCKS_PER_PAGE)
               .fill(0)
               .map((_, index) => (
                 <ListItem key={index} transition="all 0.2s">
@@ -233,64 +244,7 @@ function BlocksList() {
         mt={4}
         justify="flex-end"
       >
-        <Button
-          title="First page"
-          className="explorer-home__pager-btn"
-          onClick={goToFirst}
-          disabled={page === 1 || loading}
-          variant="ghost"
-          fontFamily="mono"
-          bg="transparent"
-          border="none"
-          _hover={{ bg: 'transparent', color: 'white' }}
-          _active={{ bg: 'transparent' }}
-          sx={{ borderRadius: `${BORDER_RADIUS} !important` }}
-        >
-          |&lt;
-        </Button>
-        <Button
-          className="explorer-home__pager-btn"
-          onClick={goToPrevious}
-          disabled={isFirstPage || loading}
-          variant="ghost"
-          fontFamily="mono"
-          bg="transparent"
-          border="none"
-          _hover={{ bg: 'transparent', color: 'white' }}
-          _active={{ bg: 'transparent' }}
-          sx={{ borderRadius: `${BORDER_RADIUS} !important` }}
-        >
-          &lt;&lt;
-        </Button>
-        <Button
-          className="explorer-home__pager-btn"
-          onClick={goToNext}
-          disabled={page === totalPages || loading}
-          variant="ghost"
-          fontFamily="mono"
-          bg="transparent"
-          border="none"
-          _hover={{ bg: 'transparent', color: 'white' }}
-          _active={{ bg: 'transparent' }}
-          sx={{ borderRadius: `${BORDER_RADIUS} !important` }}
-        >
-          &gt;&gt;
-        </Button>
-        <Button
-          title="Last page"
-          className="explorer-home__pager-btn"
-          onClick={goToLast}
-          disabled={page === totalPages || loading}
-          variant="ghost"
-          fontFamily="mono"
-          bg="transparent"
-          border="none"
-          _hover={{ bg: 'transparent', color: 'white' }}
-          _active={{ bg: 'transparent' }}
-          sx={{ borderRadius: `${BORDER_RADIUS} !important` }}
-        >
-          &gt;|
-        </Button>
+        {pagerButtons}
       </HStack>
     </Box>
   );

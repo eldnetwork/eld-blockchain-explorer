@@ -2,9 +2,9 @@ import { ChakraProvider } from '@chakra-ui/react';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import SummaryWidget from './SummaryWidget';
-import useSummary from '../hooks/useSummary';
+import useChainSummary from '../hooks/useChainSummary';
 
-vi.mock('../hooks/useSummary', () => ({
+vi.mock('../hooks/useChainSummary', () => ({
   default: vi.fn(),
 }));
 
@@ -72,7 +72,7 @@ function renderWidget() {
 
 describe('SummaryWidget', () => {
   test('shows the summary header', () => {
-    useSummary.mockReturnValue({ summary, error: null, isInitialLoad: false });
+    useChainSummary.mockReturnValue({ summary, error: null, isInitialLoad: false });
     renderWidget();
 
     expect(screen.getByRole('heading', { name: 'Summary' })).toBeInTheDocument();
@@ -98,13 +98,13 @@ describe('SummaryWidget', () => {
   });
 
   test('says when no summary header is stored', () => {
-    useSummary.mockReturnValue({ summary: null, error: null, isInitialLoad: false });
+    useChainSummary.mockReturnValue({ summary: null, error: null, isInitialLoad: false });
     renderWidget();
     expect(screen.getByText('No summary header is stored yet.')).toBeInTheDocument();
   });
 
   test('shows a load error', () => {
-    useSummary.mockReturnValue({
+    useChainSummary.mockReturnValue({
       summary: null,
       error: 'Internal error',
       isInitialLoad: false,

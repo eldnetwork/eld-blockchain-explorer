@@ -1,6 +1,6 @@
 import { Link as RouterLink } from 'react-router-dom';
 import { Box, Heading, Skeleton, Text } from '@chakra-ui/react';
-import useSummary from '../hooks/useSummary';
+import useChainSummary from '../hooks/useChainSummary';
 import { normalizeAccountAddress } from '../utils/accountAddress';
 
 const HASH_FIELDS = [
@@ -261,7 +261,7 @@ function SummaryBody({ summary }) {
 }
 
 function SummaryWidget() {
-  const { summary, error, isInitialLoad } = useSummary();
+  const { summary, error, isInitialLoad } = useChainSummary();
 
   return (
     <Box as="section" className="explorer-home__summary" aria-label="Summary">

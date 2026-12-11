@@ -1,0 +1,89 @@
+/** Tendermint block heights start at 1. */
+export const GENESIS_HEIGHT = 1;
+
+/**
+ * Lowest height the explorer may list after a Tendermint summary prune.
+ * Retained history is `summary.end_height + 1` .. tip. No summary → genesis.
+ *
+ * @param {{ end_height?: string | number } | null | undefined} summary
+ * @returns {number}
+ */
+export function historyFloorFromSummary(summary) {
+  const end = Number(summary?.end_height);
+  if (!Number.isFinite(end) || end < 0) {
+    return GENESIS_HEIGHT;
+  }
+  return Math.max(GENESIS_HEIGHT, Math.floor(end) + 1);
+}
+
+/**
+ * Count of heights in `[historyFloor, latestHeight]` inclusive.
+ *
+ * @param {number} latestHeight
+ * @param {number} historyFloor
+ * @returns {number}
+ */
+export function retainedHeightSpan(latestHeight, historyFloor) {
+  if (!(latestHeight > 0) || historyFloor > latestHeight) {
+    return 0;
+  }
+  return latestHeight - historyFloor + 1;
+}
+
+/**
+ * @param {number} latestHeight
+ * @param {number} historyFloor
+ * @param {number} pageSize
+ * @returns {number}
+ */
+export function retainedTotalPages(latestHeight, historyFloor, pageSize) {
+  const span = retainedHeightSpan(latestHeight, historyFloor);
+  if (span <= 0 || !(pageSize > 0)) {
+    return 0;
+  }
+  return Math.ceil(span / pageSize);
+}
+
+/**
+ * Newest-first page window inside retained history.
+ * Page 1 is the tip; the last page ends at `historyFloor`.
+ *
+ * @param {number} page 1-based
+ * @param {number} latestHeight
+ * @param {number} historyFloor
+ * @param {number} pageSize
+ * @returns {{ minHeight: number, maxHeight: number } | null}
+ */
+export function retainedBlockRange(page, latestHeight, historyFloor, pageSize) {
+  const totalPages = retainedTotalPages(latestHeight, historyFloor, pageSize);
+  if (totalPages === 0 || page < 1 || page > totalPages || !(pageSize > 0)) {
+    return null;
+  }
+  const maxHeight = latestHeight - (page - 1) * pageSize;
+  if (maxHeight < historyFloor) {
+    return null;
+  }
+  const minHeight = Math.max(historyFloor, maxHeight - pageSize + 1);
+  return { minHeight, maxHeight };
+}
+
+/**
+ * Keep a 1-based page index inside the retained window when the floor moves up.
+ *
+ * @param {number} page
+ * @param {number} latestHeight
+ * @param {number} historyFloor
+ * @param {number} pageSize
+ * @returns {number}
+ */
+export function clampRetainedPage(page, latestHeight, historyFloor, pageSize) {
+  const totalPages = retainedTotalPages(latestHeight, historyFloor, pageSize);
+  if (totalPages <= 0) {
+    return 1;
+  }
+  const n = Number(page);
+  if (!Number.isFinite(n) || n < 1) {
+    return 1;
+  }
+  return Math.min(Math.floor(n), totalPages);
+}
