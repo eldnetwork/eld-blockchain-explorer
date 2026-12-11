@@ -1,5 +1,7 @@
 import { indexerGet, isAbortError } from '../api';
+import { applyRetainedHeightPage, isRetainedHeight } from '../utils/historyFloor';
 import useAsyncResource from './useAsyncResource';
+import useHistoryFloor from './useHistoryFloor';
 
 const PAGE_LIMIT = 50;
 /** Safety cap ~10k txs for one account fetch. */
@@ -20,7 +22,14 @@ async function fetchSenderPage(senderAddress, continuation, { signal } = {}) {
   return indexerGet(`/transactions?${params}`, { signal });
 }
 
-async function fetchAllSenderTransactions(senderAddress, signal) {
+/**
+ * Load sender txs that sit at/above the summary history floor.
+ *
+ * @param {string} senderAddress
+ * @param {number} historyFloor
+ * @param {AbortSignal} signal
+ */
+async function fetchAllSenderTransactions(senderAddress, historyFloor, signal) {
   const aggregated = [];
   let continuation = null;
   let pages = 0;
@@ -40,14 +49,19 @@ async function fetchAllSenderTransactions(senderAddress, signal) {
     if (!batch) {
       throw new Error('Invalid response format');
     }
-    aggregated.push(...batch);
 
-    // Filtered responses have no `total`; stop when the indexer says there is no next page.
-    const hasNext =
-      batch.length > 0 && data.pagination != null ? Boolean(data.pagination.has_next) : false;
-    if (!hasNext) break;
+    const { rows, hasOlder } = applyRetainedHeightPage(
+      batch,
+      batch.length > 0 && data.pagination != null ? Boolean(data.pagination.has_next) : false,
+      (tx) => tx.block_height,
+      historyFloor,
+    );
+    aggregated.push(...rows);
 
-    const last = batch[batch.length - 1];
+    if (!hasOlder) break;
+
+    const last = rows[rows.length - 1];
+    if (!isRetainedHeight(last?.block_height, historyFloor)) break;
     continuation = {
       after_height: last.block_height,
       after_index: last.block_index,
@@ -67,14 +81,17 @@ async function fetchAllSenderTransactions(senderAddress, signal) {
 }
 
 function useTransactionsBySender(senderAddress) {
+  const { historyFloor, ready: floorReady } = useHistoryFloor();
   const {
     data: transactions,
     loading,
     error,
+    isInitialLoad,
   } = useAsyncResource({
+    enabled: Boolean(senderAddress) && floorReady,
     fetcher: async (signal) => {
       try {
-        return await fetchAllSenderTransactions(senderAddress, signal);
+        return await fetchAllSenderTransactions(senderAddress, historyFloor, signal);
       } catch (err) {
         if (isAbortError(err)) throw err;
         if (err instanceof Error && err.message === 'Invalid response format') throw err;
@@ -83,12 +100,16 @@ function useTransactionsBySender(senderAddress) {
         );
       }
     },
-    deps: [senderAddress],
-    enabled: Boolean(senderAddress),
+    deps: [senderAddress, historyFloor],
     initialData: [],
   });
 
-  return { transactions: transactions ?? [], loading, error };
+  return {
+    transactions: transactions ?? [],
+    loading: !floorReady || loading,
+    error,
+    isInitialLoad: !floorReady || isInitialLoad,
+  };
 }
 
 export default useTransactionsBySender;
