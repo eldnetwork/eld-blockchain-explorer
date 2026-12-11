@@ -31,15 +31,29 @@ describe('resolveSearchQuery', () => {
 
   test('resolves a decimal height to a block route even if RPC fails', async () => {
     rpcGet.mockRejectedValue(new Error('HTTP 404'));
-    await expect(resolveSearchQuery('42')).resolves.toEqual({ kind: 'block', path: '/block/42' });
+    await expect(resolveSearchQuery('42')).resolves.toEqual({
+      kind: 'block',
+      path: '/block/42',
+      height: 42,
+    });
     expect(rpcGet).toHaveBeenCalledWith('/block?height=42', expect.any(Object));
   });
 
   test('resolves a 32-byte hex string to a tx route', async () => {
-    indexerGet.mockResolvedValue({ transaction: { id: TX_HASH } });
+    indexerGet.mockResolvedValue({ transaction: { id: TX_HASH, block_height: 90 } });
     await expect(resolveSearchQuery(TX_HASH)).resolves.toEqual({
       kind: 'tx',
       path: `/tx/${TX_HASH}`,
+      height: 90,
+    });
+  });
+
+  test('returns a null height when the tx lookup fails', async () => {
+    indexerGet.mockRejectedValue(new Error('HTTP 404'));
+    await expect(resolveSearchQuery(TX_HASH)).resolves.toEqual({
+      kind: 'tx',
+      path: `/tx/${TX_HASH}`,
+      height: null,
     });
   });
 

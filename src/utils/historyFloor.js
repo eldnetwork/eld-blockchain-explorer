@@ -99,6 +99,23 @@ export function isRetainedHeight(height, historyFloor) {
 }
 
 /**
+ * True when `height` sits in the Tendermint summary window (`1` .. `end_height`).
+ * Those blocks (and their txs) are pruned from RPC history.
+ *
+ * @param {unknown} height
+ * @param {{ end_height?: string | number } | null | undefined} summary
+ * @returns {boolean}
+ */
+export function isHeightInSummary(height, summary) {
+  const end = Number(summary?.end_height);
+  if (!Number.isFinite(end) || end < GENESIS_HEIGHT) {
+    return false;
+  }
+  const h = Number(height);
+  return Number.isFinite(h) && h >= GENESIS_HEIGHT && h <= Math.floor(end);
+}
+
+/**
  * Newest-first page: keep rows at/above the floor and stop “older” once the page
  * hits pruned history (filtered rows or last height at the floor).
  *

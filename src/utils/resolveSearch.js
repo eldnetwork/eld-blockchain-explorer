@@ -2,7 +2,11 @@ import { indexerGet, rpcGet, rpcAbciQuery, isAbortError } from '../api';
 import { normalizeAccountAddress } from './accountAddress';
 
 /**
- * @typedef {{ kind: string, path: string }} SearchHit
+ * @typedef {{
+ *   kind: string,
+ *   path: string,
+ *   height?: number | null,
+ * }} SearchHit
  */
 
 /**
@@ -21,13 +25,14 @@ export async function resolveSearchQuery(raw, options = {}) {
 
   // Block height
   if (/^\d+$/.test(q)) {
+    const height = Number(q);
     try {
       await rpcGet(`/block?height=${q}`, { signal });
-      return { kind: 'block', path: `/block/${q}` };
+      return { kind: 'block', path: `/block/${q}`, height };
     } catch (err) {
       if (isAbortError(err)) throw err;
-      // still navigate — BlockPage can show not found
-      return { kind: 'block', path: `/block/${q}` };
+      // still navigate — BlockPage can show not found / summary
+      return { kind: 'block', path: `/block/${q}`, height };
     }
   }
 
@@ -42,12 +47,17 @@ export async function resolveSearchQuery(raw, options = {}) {
       const data = await indexerGet(`/transaction?id=${encodeURIComponent(id)}`, { signal });
       const tx = data.transaction || data.data || data;
       if (tx && (tx.id || tx.tx)) {
-        return { kind: 'tx', path: `/tx/${id}` };
+        const blockHeight = Number(tx.block_height);
+        return {
+          kind: 'tx',
+          path: `/tx/${id}`,
+          height: Number.isFinite(blockHeight) ? blockHeight : null,
+        };
       }
     } catch (err) {
       if (isAbortError(err)) throw err;
     }
-    return { kind: 'tx', path: `/tx/${id}` };
+    return { kind: 'tx', path: `/tx/${id}`, height: null };
   }
 
   // Account / validator / capacity provider (20 bytes)

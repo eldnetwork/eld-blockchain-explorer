@@ -4,6 +4,7 @@ import {
   applyRetainedHeightPage,
   clampRetainedPage,
   historyFloorFromSummary,
+  isHeightInSummary,
   isRetainedHeight,
   retainedBlockRange,
   retainedHeightSpan,
@@ -45,6 +46,22 @@ describe('retained block paging', () => {
     expect(clampRetainedPage(8, 149, 1, 20)).toBe(8);
     expect(clampRetainedPage(8, 149, 141, 20)).toBe(1);
     expect(clampRetainedPage(0, 149, 141, 20)).toBe(1);
+  });
+});
+
+describe('isHeightInSummary', () => {
+  test('is false without a usable summary end height', () => {
+    expect(isHeightInSummary(1, null)).toBe(false);
+    expect(isHeightInSummary(1, {})).toBe(false);
+    expect(isHeightInSummary(1, { end_height: '0' })).toBe(false);
+  });
+
+  test('covers genesis through end_height inclusive', () => {
+    const summary = { end_height: '140' };
+    expect(isHeightInSummary(1, summary)).toBe(true);
+    expect(isHeightInSummary(140, summary)).toBe(true);
+    expect(isHeightInSummary(141, summary)).toBe(false);
+    expect(isHeightInSummary(0, summary)).toBe(false);
   });
 });
 
