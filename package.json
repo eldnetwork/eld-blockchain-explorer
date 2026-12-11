@@ -1,6 +1,6 @@
 {
   "name": "eld-blockchain-explorer",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "private": true,
   "type": "module",
   "description": "Eld Blockchain Explorer — UI for the Eld decentralized ephemeral storage protocol",
@@ -70,7 +70,8 @@
     "framer-motion": {
       "react": "$react",
       "react-dom": "$react-dom"
-    }
+    },
+    "cross-spawn": "^7.1.2"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
@@ -86,7 +87,7 @@
     "globals": "^17.12.0",
     "jsdom": "^26.0.0",
     "prettier": "^3.9.6",
-    "vite": "^6.2.0",
-    "vitest": "^3.0.5"
+    "vite": "^6.4.6",
+    "vitest": "^4.1.12"
   }
 }
