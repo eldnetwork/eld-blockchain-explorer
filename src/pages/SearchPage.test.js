@@ -79,7 +79,9 @@ describe('SearchPage', () => {
 
     renderSearch(hash);
 
-    expect(await screen.findByText(/Transaction .* is included in the summary\./)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Transaction .* is included in the summary\./),
+    ).toBeInTheDocument();
     expect(screen.getByText('Summary widget')).toBeInTheDocument();
   });
 });

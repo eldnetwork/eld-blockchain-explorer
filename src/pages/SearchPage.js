@@ -20,8 +20,7 @@ function summarizedObjectLabel(hit, query) {
   }
   if (hit.kind === 'tx') {
     const id = query.startsWith('0x') || query.startsWith('0X') ? query : `0x${query}`;
-    const short =
-      id.length > 18 ? `${id.slice(0, 10)}…${id.slice(-6)}` : id;
+    const short = id.length > 18 ? `${id.slice(0, 10)}…${id.slice(-6)}` : id;
     return `Transaction ${short}`;
   }
   return 'This object';
