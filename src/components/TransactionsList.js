@@ -11,10 +11,13 @@ import {
   Button,
 } from '@chakra-ui/react';
 import useTransactions from '../hooks/useTransactions';
+import useHistoryFloor from '../hooks/useHistoryFloor';
+import { GENESIS_HEIGHT } from '../utils/historyFloor';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faReceipt } from '@fortawesome/free-solid-svg-icons';
 import { faClock } from '@fortawesome/free-regular-svg-icons';
 import AsciiBox from './AsciiBox';
+import SummaryListItem from './SummaryListItem';
 import { BORDER_RADIUS } from '../utils/constants';
 
 function TransactionsList() {
@@ -32,9 +35,13 @@ function TransactionsList() {
     goNewer,
     goToFirst,
   } = useTransactions(transactionsPerPage);
+  const { summary, summaryEndHeight } = useHistoryFloor();
   const navigate = useNavigate();
 
   const pagerDisabled = loading;
+  const showSummaryRow =
+    !isInitialLoad && !loading && summaryEndHeight != null && summaryEndHeight >= GENESIS_HEIGHT;
+  const summaryRowVisible = showSummaryRow && !canGoOlder;
 
   const goToTransaction = (hash) => {
     navigate(`/tx/${hash}`);
@@ -62,7 +69,9 @@ function TransactionsList() {
         Error: {error}
       </Box>
     );
-  if (!transactions.length && !loading) return <Box p={4}>No transactions found</Box>;
+  if (!transactions.length && !loading && !summaryRowVisible) {
+    return <Box p={4}>No transactions found</Box>;
+  }
 
   return (
     <Box className="explorer-home__list explorer-home__list--transactions" mt={4}>
@@ -273,6 +282,12 @@ function TransactionsList() {
                 </ListItem>
               );
             })}
+        {summaryRowVisible ? (
+          <SummaryListItem
+            summaryEndHeight={summaryEndHeight}
+            summaryHash={typeof summary?.summary_hash === 'string' ? summary.summary_hash : null}
+          />
+        ) : null}
       </List>
       <HStack
         className="explorer-home__pager explorer-home__pager--bottom"

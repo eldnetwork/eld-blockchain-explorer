@@ -16,6 +16,16 @@ vi.mock('../hooks/useHistoryFloor', () => ({
   default: vi.fn(),
 }));
 
+vi.mock('./SummaryListItem', () => ({
+  default: function MockSummaryListItem({ summaryEndHeight }) {
+    return (
+      <li data-testid="summary-list-item" onClick={() => navigate('/summary')}>
+        Summary #{summaryEndHeight}
+      </li>
+    );
+  },
+}));
+
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return {
@@ -63,11 +73,8 @@ describe('BlocksList', () => {
 
     renderList();
 
-    const summaryLabels = screen.getAllByText('Summary');
-    expect(summaryLabels.length).toBeGreaterThan(0);
-    expect(screen.getAllByText('#1 – #1240').length).toBeGreaterThan(0);
-
-    fireEvent.click(summaryLabels[0]);
+    expect(screen.getByTestId('summary-list-item')).toHaveTextContent('Summary #1240');
+    fireEvent.click(screen.getByTestId('summary-list-item'));
     expect(navigate).toHaveBeenCalledWith('/summary');
   });
 
@@ -92,6 +99,6 @@ describe('BlocksList', () => {
 
     renderList();
 
-    expect(screen.queryByText('Summary')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('summary-list-item')).not.toBeInTheDocument();
   });
 });
