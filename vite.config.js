@@ -4,6 +4,8 @@ import react from '@vitejs/plugin-react';
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const analyticsApiUrl = env.ANALYTICS_API_URL || 'http://127.0.0.1:9010';
+  // compose-all-local proxy mode publishes the app on 9001. Local mode publishes it on 19001.
+  const appApiUrl = env.APP_API_URL || 'http://localhost:9001';
 
   return {
     plugins: [
@@ -37,7 +39,7 @@ export default defineConfig(({ mode }) => {
           rewrite: (path) => path.replace(/^\/rpc/, '') || '/',
         },
         '/api': {
-          target: 'http://localhost:9001',
+          target: appApiUrl,
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/api/, '') || '/',
         },

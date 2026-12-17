@@ -27,6 +27,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:local": "vite --mode developer-local",
     "start": "vite",
     "build": "vite build",
     "preview": "vite preview",
