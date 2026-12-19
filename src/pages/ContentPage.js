@@ -2,6 +2,7 @@ import { useParams, Link as RouterLink, useNavigate } from 'react-router-dom';
 import { Box, Heading, Text, HStack, Link } from '@chakra-ui/react';
 import useContent from '../hooks/useContent';
 import { normalizeAccountAddress } from '../utils/accountAddress';
+import { formatLocalDateTime } from '../utils/formatDateTime';
 import './ExplorerDataPages.css';
 
 function ContentPage() {
@@ -87,7 +88,7 @@ function ContentPage() {
           {content.created_at && (
             <div>
               <span>CREATED AT</span>
-              <strong>{content.created_at}</strong>
+              <strong>{formatLocalDateTime(content.created_at, String(content.created_at))}</strong>
             </div>
           )}
           {Object.entries(content).map(([key, value]) => {

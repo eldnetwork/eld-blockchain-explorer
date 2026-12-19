@@ -6,6 +6,7 @@ import useEpoch from '../hooks/useEpoch';
 import AsciiBox from '../components/AsciiBox';
 import { normalizeAccountAddress } from '../utils/accountAddress';
 import { formatELDAmount } from '../utils/formatAmount';
+import { formatLocalDateTime } from '../utils/formatDateTime';
 import './BlockPage.css';
 
 const BYTES_PER_MB = 1024 * 1024;
@@ -190,9 +191,7 @@ function SingleEpochPage() {
           </div>
           <div>
             <span>TIMESTAMP</span>
-            <strong>
-              {epoch.timestamp != null ? new Date(epoch.timestamp * 1000).toLocaleString() : 'N/A'}
-            </strong>
+            <strong>{formatLocalDateTime(epoch.timestamp)}</strong>
           </div>
           <div>
             <span>ACTIVE VALIDATORS</span>

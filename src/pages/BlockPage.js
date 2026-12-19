@@ -7,6 +7,7 @@ import { faReceipt } from '@fortawesome/free-solid-svg-icons';
 import AsciiBox from '../components/AsciiBox';
 import { normalizeAccountAddress } from '../utils/accountAddress';
 import { loadBlockTransactions, formatBlockTxListLabel } from '../utils/blockTransactions';
+import { formatLocalDateTime } from '../utils/formatDateTime';
 import './BlockPage.css';
 
 const EMPTY_TXS = [];
@@ -31,11 +32,6 @@ function BlockPage() {
 
   const goToBlockTransaction = (blockIndex) => {
     navigate(`/block/${height}/tx/${blockIndex}`);
-  };
-
-  const formatDateTime = (dateTimeString) => {
-    if (!dateTimeString) return '';
-    return dateTimeString.replace('T', ' ').split('.')[0];
   };
 
   const statusBadgeClass = (executionStatus) => {
@@ -82,7 +78,7 @@ function BlockPage() {
           </div>
           <div>
             <span>TIME</span>
-            <strong>{formatDateTime(header.time) || 'N/A'}</strong>
+            <strong>{formatLocalDateTime(header.time)}</strong>
           </div>
           <div>
             <span>TX COUNT</span>

@@ -20,6 +20,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCube } from '@fortawesome/free-solid-svg-icons';
 import { faClock } from '@fortawesome/free-regular-svg-icons';
 import { BORDER_RADIUS } from '../utils/constants';
+import { formatLocalDateTime } from '../utils/formatDateTime';
 
 function BlocksList() {
   const [page, setPage] = useState(1);
@@ -52,11 +53,6 @@ function BlocksList() {
 
   const goToBlock = (height) => {
     navigate(`/block/${height}`);
-  };
-
-  const formatDateTime = (dateTimeString) => {
-    if (!dateTimeString) return '';
-    return dateTimeString.replace('T', ' ').split('.')[0];
   };
 
   const pagerButtons = (
@@ -231,7 +227,7 @@ function BlocksList() {
                     </HStack>
                     <HStack spacing={1} className="explorer-home__list-time-row">
                       <FontAwesomeIcon icon={faClock} color="grey" flexShrink={0} />
-                      <Text fontSize="sm">{formatDateTime(block.header.time)}</Text>
+                      <Text fontSize="sm">{formatLocalDateTime(block.header.time, '')}</Text>
                     </HStack>
                   </VStack>
                   <HStack spacing={4} w="full" display={{ base: 'none', md: 'flex' }}>
@@ -241,7 +237,7 @@ function BlocksList() {
                     </Text>
                     <HStack spacing={1} w="280px">
                       <FontAwesomeIcon icon={faClock} color="grey" />
-                      <Text isTruncated>{formatDateTime(block.header.time)}</Text>
+                      <Text isTruncated>{formatLocalDateTime(block.header.time, '')}</Text>
                     </HStack>
                     <Text w="120px">Tx Count: {block.num_txs}</Text>
                   </HStack>

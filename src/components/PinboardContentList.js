@@ -18,6 +18,7 @@ import AsciiBox from './AsciiBox';
 import usePinboardPosts from '../hooks/usePinboardPosts';
 import { BORDER_RADIUS } from '../utils/constants';
 import { normalizeAccountAddress } from '../utils/accountAddress';
+import { formatLocalDateTime } from '../utils/formatDateTime';
 
 const POSTS_PER_PAGE = 20;
 
@@ -25,13 +26,6 @@ function truncateMiddle(value, left = 10, right = 8) {
   if (!value) return 'N/A';
   if (value.length <= left + right + 3) return value;
   return `${value.slice(0, left)}...${value.slice(-right)}`;
-}
-
-function formatReceivedTimestamp(timestamp) {
-  if (timestamp === null || timestamp === undefined) return 'N/A';
-  const asNumber = Number(timestamp);
-  if (!Number.isFinite(asNumber) || asNumber <= 0) return 'N/A';
-  return new Date(asNumber * 1000).toLocaleString();
 }
 
 function statusLabel(status) {
@@ -195,7 +189,7 @@ function PinboardContentList() {
           items.map((item, index) => {
             const messageId = item?.meta?.message_id || `unknown-${index}`;
             const signer = item?.meta?.original_signer || 'N/A';
-            const receivedAt = formatReceivedTimestamp(item?.meta?.received_timestamp);
+            const receivedAt = formatLocalDateTime(item?.meta?.received_timestamp);
             const tags = Array.isArray(item?.meta?.tags) ? item.meta.tags : [];
             const blobState = statusLabel(item?.blob_status);
             const isClickable = Boolean(item?.meta?.original_signer && item?.meta?.message_id);

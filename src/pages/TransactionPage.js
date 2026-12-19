@@ -13,6 +13,7 @@ import {
 } from '../utils/transactionStatus';
 import { formatEventForDisplay } from '../utils/eventDisplay';
 import { formatJsonForDisplay } from '../utils/formatJsonForDisplay';
+import { formatLocalDateTime } from '../utils/formatDateTime';
 import './TransactionPage.css';
 
 function TransactionPage() {
@@ -89,11 +90,7 @@ function TransactionPage() {
       : txId.length > 16
         ? `${txId.slice(0, 6)}...${txId.slice(-4)}`
         : txId;
-  const timestampDisplay = transaction.timestamp
-    ? new Date(transaction.timestamp * 1000).toLocaleString()
-    : transaction.block_time
-      ? new Date(transaction.block_time).toLocaleString()
-      : 'N/A';
+  const timestampDisplay = formatLocalDateTime(transaction.timestamp || transaction.block_time);
   const executionStatus = resolveTransactionExecutionStatus(transaction);
   const statusLabel = executionStatus.unknown
     ? String(transaction.status || 'Unknown').toUpperCase()

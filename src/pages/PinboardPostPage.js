@@ -5,6 +5,7 @@ import usePinboardPostByPath from '../hooks/usePinboardPostByPath';
 import useNamespace from '../hooks/useNamespace';
 import { normalizeAccountAddress } from '../utils/accountAddress';
 import { parseCustomNamespaceSlugFromCadoPath } from '../utils/namespacePath';
+import { formatLocalDateTime } from '../utils/formatDateTime';
 import './BlockPage.css';
 import './TransactionPage.css';
 import './PinboardPostPage.css';
@@ -257,11 +258,7 @@ function PinboardPostPage() {
           </div>
           <div>
             <span>RECEIVED</span>
-            <strong>
-              {post?.meta?.received_timestamp
-                ? new Date(post.meta.received_timestamp * 1000).toLocaleString()
-                : 'N/A'}
-            </strong>
+            <strong>{formatLocalDateTime(post?.meta?.received_timestamp)}</strong>
           </div>
           <div>
             <span>COMMITTED HEIGHT</span>

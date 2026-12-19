@@ -8,6 +8,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faReceipt } from '@fortawesome/free-solid-svg-icons';
 import { faClock } from '@fortawesome/free-regular-svg-icons';
 import { normalizeAccountAddress } from '../utils/accountAddress';
+import { formatLocalDateTime } from '../utils/formatDateTime';
 import './ExplorerDataPages.css';
 
 function AccountPage() {
@@ -20,19 +21,6 @@ function AccountPage() {
   const bytesToHex = (bytes) => {
     if (!Array.isArray(bytes)) return 'N/A';
     return bytes.map((b) => b.toString(16).padStart(2, '0')).join('');
-  };
-
-  // Helper to format datetime
-  const formatDateTime = (timestamp) => {
-    if (!timestamp || timestamp === 'N/A') return 'N/A';
-    if (typeof timestamp === 'number') {
-      const date = new Date(timestamp * 1000);
-      return date.toISOString().replace('T', ' ').split('.')[0];
-    }
-    if (typeof timestamp === 'string') {
-      return timestamp.replace('T', ' ').split('.')[0].replace('Z', '');
-    }
-    return timestamp;
   };
 
   // Navigate to transaction page
@@ -211,7 +199,7 @@ function AccountPage() {
                               fontSize="sm"
                               noOfLines={{ base: 1 }}
                             >
-                              {formatDateTime(timestamp)}
+                              {formatLocalDateTime(timestamp)}
                             </Text>
                           </HStack>
                         </HStack>
@@ -251,7 +239,7 @@ function AccountPage() {
                               fontSize="sm"
                               noOfLines={{ base: 1 }}
                             >
-                              {formatDateTime(timestamp)}
+                              {formatLocalDateTime(timestamp)}
                             </Text>
                           </HStack>
                         </HStack>

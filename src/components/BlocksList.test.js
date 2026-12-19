@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import BlocksList from './BlocksList';
 import useBlocks from '../hooks/useBlocks';
 import useHistoryFloor from '../hooks/useHistoryFloor';
+import { formatLocalDateTime } from '../utils/formatDateTime';
 
 const navigate = vi.fn();
 
@@ -74,6 +75,9 @@ describe('BlocksList', () => {
     renderList();
 
     expect(screen.getByTestId('summary-list-item')).toHaveTextContent('Summary #1240');
+    expect(
+      screen.getAllByText(formatLocalDateTime('2026-04-01T12:00:00.000Z', '')).length,
+    ).toBeGreaterThan(0);
     fireEvent.click(screen.getByTestId('summary-list-item'));
     expect(navigate).toHaveBeenCalledWith('/summary');
   });

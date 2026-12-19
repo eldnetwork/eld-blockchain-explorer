@@ -19,6 +19,7 @@ import { faClock } from '@fortawesome/free-regular-svg-icons';
 import AsciiBox from './AsciiBox';
 import SummaryListItem from './SummaryListItem';
 import { BORDER_RADIUS } from '../utils/constants';
+import { formatLocalDateTime } from '../utils/formatDateTime';
 
 function TransactionsList() {
   const transactionsPerPage = 20;
@@ -48,20 +49,6 @@ function TransactionsList() {
   };
 
   const metaLabel = <>Page {activePage + 1}</>;
-
-  const formatDateTime = (timestamp) => {
-    if (!timestamp || timestamp === 'N/A') return 'N/A';
-    // Handle Unix timestamp (number in seconds)
-    if (typeof timestamp === 'number') {
-      const date = new Date(timestamp * 1000);
-      return date.toISOString().replace('T', ' ').split('.')[0];
-    }
-    // Handle ISO string like "2025-12-12T08:03:07.395128Z" to "2025-12-12 08:03:07"
-    if (typeof timestamp === 'string') {
-      return timestamp.replace('T', ' ').split('.')[0].replace('Z', '');
-    }
-    return timestamp;
-  };
 
   if (error)
     return (
@@ -235,7 +222,7 @@ function TransactionsList() {
                       </HStack>
                       <HStack spacing={1} className="explorer-home__list-time-row">
                         <FontAwesomeIcon icon={faClock} color="grey" flexShrink={0} />
-                        <Text fontSize="sm">{formatDateTime(timestamp)}</Text>
+                        <Text fontSize="sm">{formatLocalDateTime(timestamp)}</Text>
                       </HStack>
                       <Text as="span" className="explorer-home__tx-type-tag" title={txTypeLabel}>
                         {txTypeLabel}
@@ -270,7 +257,7 @@ function TransactionsList() {
                         >
                           <FontAwesomeIcon icon={faClock} color="grey" flexShrink={0} />
                           <Text fontSize="sm" noOfLines={{ base: 1 }}>
-                            {formatDateTime(timestamp)}
+                            {formatLocalDateTime(timestamp)}
                           </Text>
                         </HStack>
                       </HStack>

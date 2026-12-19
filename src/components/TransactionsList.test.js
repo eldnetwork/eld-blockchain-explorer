@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import TransactionsList from './TransactionsList';
 import useTransactions from '../hooks/useTransactions';
 import useHistoryFloor from '../hooks/useHistoryFloor';
+import { formatLocalDateTime } from '../utils/formatDateTime';
 
 const navigate = vi.fn();
 
@@ -77,6 +78,7 @@ describe('TransactionsList', () => {
     renderList();
 
     expect(screen.getByTestId('summary-list-item')).toHaveTextContent('Summary #1240');
+    expect(screen.getAllByText(formatLocalDateTime(1710000000)).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByTestId('summary-list-item'));
     expect(navigate).toHaveBeenCalledWith('/summary');
   });
