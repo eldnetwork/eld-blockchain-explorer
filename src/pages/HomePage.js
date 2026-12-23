@@ -147,7 +147,7 @@ function HomePage() {
         </Flex>
         <EpochDashboard />
         <ValidatorStats />
-        <SummaryWidget />
+        <SummaryWidget compact />
         <Flex
           className="explorer-home__lists"
           direction={{ base: 'column', lg: 'row' }}

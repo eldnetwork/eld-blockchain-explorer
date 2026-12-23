@@ -428,9 +428,51 @@
   padding: 18px;
 }
 
+.explorer-home__summary-compact {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.explorer-home__summary-compact:hover {
+  text-decoration: none;
+}
+
+.explorer-home__summary-compact:hover .explorer-home__summary-body {
+  border-color: var(--lh-accent);
+}
+
+.explorer-home__summary-lead {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  padding: 18px;
+  border-bottom: 1px solid var(--lh-border);
+}
+
+.explorer-home__summary-compact .explorer-home__summary-lead {
+  border-bottom: 0;
+}
+
+.explorer-home__summary-lead-range strong {
+  display: inline-block;
+  color: var(--lh-text);
+  font-size: clamp(1.35rem, 2.2vw, 1.8rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.explorer-home__summary-lead .explorer-home__stat-label {
+  display: block;
+  margin-bottom: 10px;
+}
+
 .explorer-home__summary-heights {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .explorer-home__summary-height {
@@ -451,7 +493,7 @@
 
 .explorer-home__summary-height-value {
   display: inline-block;
-  color: var(--lh-accent);
+  color: var(--lh-text);
   font-size: clamp(1.35rem, 2.2vw, 1.8rem);
   font-weight: 700;
   line-height: 1.15;
@@ -475,7 +517,7 @@
 }
 
 .explorer-home__summary-label {
-  color: var(--lh-faint);
+  color: var(--lh-accent);
   font-size: 0.62rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -500,15 +542,6 @@
 .explorer-home__summary-mono {
   color: var(--lh-text);
   font-size: 0.78rem;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-
-.explorer-home__summary-sub {
-  color: var(--lh-muted);
-  font-family:
-    'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
-  font-size: 0.74rem;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -547,7 +580,7 @@
 
 .explorer-home__summary-table th {
   padding: 0 18px 8px;
-  color: var(--lh-faint);
+  color: var(--lh-accent);
   font-size: 0.6rem;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -564,13 +597,14 @@
 .explorer-home__summary-table td {
   padding: 8px 18px;
   border-top: 1px solid var(--lh-border);
+  color: var(--lh-text);
   font-size: 0.76rem;
   vertical-align: baseline;
   overflow-wrap: anywhere;
 }
 
 .explorer-home__summary-table a {
-  color: var(--lh-accent);
+  color: var(--lh-text);
   font-size: 0.76rem;
   text-decoration: none;
 }
@@ -590,40 +624,6 @@
   letter-spacing: 0.12em;
   text-decoration: none;
   text-transform: uppercase;
-}
-
-.explorer-home__summary-params {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-bottom: -1px;
-  border-top: 1px solid var(--lh-border);
-}
-
-.explorer-home__summary-param {
-  min-width: 0;
-  padding: 14px 18px 16px;
-  border-right: 1px solid var(--lh-border);
-  border-bottom: 1px solid var(--lh-border);
-}
-
-.explorer-home__summary-param:nth-child(4n) {
-  border-right: 0;
-}
-
-.explorer-home__summary-param span {
-  display: block;
-  margin-bottom: 8px;
-  color: var(--lh-faint);
-  font-size: 0.6rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.explorer-home__summary-param strong {
-  color: var(--lh-text);
-  font-size: 0.92rem;
-  font-weight: 600;
-  overflow-wrap: anywhere;
 }
 
 .explorer-home__summary-empty,
@@ -770,14 +770,11 @@
   }
 
   .explorer-home__summary-heights,
-  .explorer-home__summary-sets,
-  .explorer-home__summary-params {
+  .explorer-home__summary-sets {
     grid-template-columns: 1fr;
   }
 
-  .explorer-home__summary-height,
-  .explorer-home__summary-param,
-  .explorer-home__summary-param:nth-child(4n) {
+  .explorer-home__summary-height {
     border-right: 0;
   }
 
@@ -786,7 +783,8 @@
     border-top: 1px solid var(--lh-border);
   }
 
-  .explorer-home__summary-row {
+  .explorer-home__summary-row,
+  .explorer-home__summary-lead {
     grid-template-columns: 1fr;
     gap: 6px;
   }

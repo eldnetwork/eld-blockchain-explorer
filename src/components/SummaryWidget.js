@@ -1,11 +1,10 @@
 import { Link as RouterLink } from 'react-router-dom';
 import { Box, Heading, Skeleton, Text } from '@chakra-ui/react';
 import useChainSummary from '../hooks/useChainSummary';
-import { isHeightInSummary } from '../utils/historyFloor';
+import { GENESIS_HEIGHT, isHeightInSummary } from '../utils/historyFloor';
 import { normalizeAccountAddress } from '../utils/accountAddress';
 
 const HASH_FIELDS = [
-  ['summary_hash', 'Summary hash'],
   ['last_results_hash', 'Last results hash'],
   ['app_hash', 'App hash'],
   ['body_hash', 'Body hash'],
@@ -20,41 +19,9 @@ function heightPath(height, summary) {
   return `/block/${height}`;
 }
 
-function groupInteger(value) {
-  const text = String(value);
-  if (!/^-?\d+$/.test(text)) return text;
-  const negative = text.startsWith('-');
-  const digits = negative ? text.slice(1) : text;
-  const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return negative ? `-${grouped}` : grouped;
-}
-
-function formatDuration(value) {
-  const text = String(value);
-  if (!/^\d+$/.test(text)) return text;
-  const ns = BigInt(text);
-  const nsPerSecond = 1000000000n;
-  if (ns % nsPerSecond !== 0n) return text;
-  const seconds = ns / nsPerSecond;
-  if (seconds % 86400n === 0n) {
-    const days = seconds / 86400n;
-    return days === 1n ? '1 day' : `${days} days`;
-  }
-  if (seconds % 3600n === 0n) {
-    const hours = seconds / 3600n;
-    return hours === 1n ? '1 hour' : `${hours} hours`;
-  }
-  if (seconds % 60n === 0n) {
-    const minutes = seconds / 60n;
-    return minutes === 1n ? '1 minute' : `${minutes} minutes`;
-  }
-  return seconds === 1n ? '1 second' : `${seconds} seconds`;
-}
-
-function partCountLabel(total) {
-  if (total == null || total === '') return null;
-  const text = String(total);
-  return text === '1' ? '1 part' : `${text} parts`;
+function summaryRangeLabel(endHeight) {
+  if (endHeight == null || endHeight === '') return 'N/A';
+  return `#${GENESIS_HEIGHT} – #${endHeight}`;
 }
 
 function sameAddress(left, right) {
@@ -77,53 +44,6 @@ function validatorSet(value) {
   return { validators: [], proposer: null };
 }
 
-function consensusFields(params) {
-  if (!params || typeof params !== 'object') return [];
-  const block = params.block && typeof params.block === 'object' ? params.block : {};
-  const evidence = params.evidence && typeof params.evidence === 'object' ? params.evidence : {};
-  const validator =
-    params.validator && typeof params.validator === 'object' ? params.validator : {};
-  const version = params.version && typeof params.version === 'object' ? params.version : {};
-  /** @type {{ label: string, value: string, title?: string }[]} */
-  const fields = [];
-
-  if (block.max_bytes != null) {
-    fields.push({ label: 'Max bytes', value: groupInteger(block.max_bytes) });
-  }
-  if (block.max_gas != null) {
-    fields.push({ label: 'Max gas', value: groupInteger(block.max_gas) });
-  }
-  if (block.time_iota_ms != null) {
-    fields.push({ label: 'Time iota', value: `${groupInteger(block.time_iota_ms)} ms` });
-  }
-  if (evidence.max_age_num_blocks != null) {
-    fields.push({
-      label: 'Evidence max blocks',
-      value: `${groupInteger(evidence.max_age_num_blocks)} blocks`,
-    });
-  }
-  if (evidence.max_age_duration != null) {
-    fields.push({
-      label: 'Evidence max age',
-      value: formatDuration(evidence.max_age_duration),
-      title: String(evidence.max_age_duration),
-    });
-  }
-  if (evidence.max_bytes != null) {
-    fields.push({ label: 'Evidence max bytes', value: groupInteger(evidence.max_bytes) });
-  }
-  if (Array.isArray(validator.pub_key_types)) {
-    fields.push({
-      label: 'Pub key types',
-      value: validator.pub_key_types.join(', ') || 'N/A',
-    });
-  }
-  if (version.app_version != null) {
-    fields.push({ label: 'Protocol Version', value: String(version.app_version) });
-  }
-  return fields;
-}
-
 function HeightLink({ height, summary }) {
   const path = heightPath(height, summary);
   if (!path) {
@@ -144,20 +64,21 @@ function HashValue({ value }) {
 function BlockIdValue({ blockId }) {
   if (!blockId || typeof blockId !== 'object') return 'N/A';
   const hash = typeof blockId.hash === 'string' && blockId.hash ? blockId.hash : 'N/A';
-  const parts = blockId.parts && typeof blockId.parts === 'object' ? blockId.parts : null;
-  const partLabel = parts ? partCountLabel(parts.total) : null;
-  const partsHash = parts && typeof parts.hash === 'string' ? parts.hash : '';
+  return <span className="explorer-home__summary-mono">{hash}</span>;
+}
+
+function SummaryLead({ summary }) {
   return (
-    <>
-      <span className="explorer-home__summary-mono">{hash}</span>
-      {partLabel || partsHash ? (
-        <span className="explorer-home__summary-sub">
-          {partLabel}
-          {partLabel && partsHash ? ' · ' : ''}
-          {partsHash}
-        </span>
-      ) : null}
-    </>
+    <div className="explorer-home__summary-lead">
+      <div className="explorer-home__summary-lead-range">
+        <span className="explorer-home__stat-label">Height</span>
+        <strong>{summaryRangeLabel(summary.end_height)}</strong>
+      </div>
+      <div className="explorer-home__summary-lead-hash">
+        <span className="explorer-home__stat-label">Summary hash</span>
+        <HashValue value={summary.summary_hash} />
+      </div>
+    </div>
   );
 }
 
@@ -210,20 +131,16 @@ function ValidatorTable({ title, set }) {
 }
 
 function SummaryBody({ summary }) {
-  const params = consensusFields(summary.consensus_params);
   return (
     <div className="explorer-home__summary-body">
+      <SummaryLead summary={summary} />
       <div className="explorer-home__summary-heights">
         <div className="explorer-home__summary-height">
-          <span className="explorer-home__stat-label">End height</span>
-          <HeightLink height={summary.end_height} summary={summary} />
-        </div>
-        <div className="explorer-home__summary-height">
-          <span className="explorer-home__stat-label">Validators changed</span>
+          <span className="explorer-home__stat-label">Validators selected at height</span>
           <HeightLink height={summary.last_height_validators_changed} summary={summary} />
         </div>
         <div className="explorer-home__summary-height">
-          <span className="explorer-home__stat-label">Consensus params changed</span>
+          <span className="explorer-home__stat-label">Consensus param set at height:</span>
           <HeightLink height={summary.last_height_consensus_params_changed} summary={summary} />
         </div>
       </div>
@@ -247,23 +164,63 @@ function SummaryBody({ summary }) {
         <ValidatorTable title="Validators" set={summary.validators} />
         <ValidatorTable title="Next validators" set={summary.next_validators} />
       </div>
-
-      {params.length > 0 ? (
-        <div className="explorer-home__summary-params">
-          {params.map((field, index) => (
-            <div className="explorer-home__summary-param" key={`${field.label}-${index}`}>
-              <span>{field.label}</span>
-              <strong title={field.title}>{field.value}</strong>
-            </div>
-          ))}
-        </div>
-      ) : null}
     </div>
   );
 }
 
-function SummaryWidget() {
+function SummaryStatus({ error, isInitialLoad, compact }) {
+  if (isInitialLoad) {
+    return (
+      <div
+        className="explorer-home__summary-body explorer-home__summary-body--padded"
+        aria-busy="true"
+      >
+        <Skeleton height={compact ? '48px' : '72px'} />
+        {compact ? null : (
+          <>
+            <Skeleton height="18px" mt={4} />
+            <Skeleton height="18px" mt={3} />
+            <Skeleton height="18px" mt={3} />
+          </>
+        )}
+      </div>
+    );
+  }
+  if (error) {
+    return (
+      <div className="explorer-home__summary-body explorer-home__summary-body--padded">
+        <Text className="explorer-home__summary-error">Error: {error}</Text>
+      </div>
+    );
+  }
+  return (
+    <div className="explorer-home__summary-body explorer-home__summary-body--padded">
+      <Text className="explorer-home__summary-empty">No summary header is stored yet.</Text>
+    </div>
+  );
+}
+
+/**
+ * @param {{ compact?: boolean }} [props]
+ */
+function SummaryWidget({ compact = false }) {
   const { summary, error, isInitialLoad } = useChainSummary();
+  const showStatus = isInitialLoad || (error && !summary) || !summary;
+
+  let body;
+  if (showStatus) {
+    body = <SummaryStatus error={error} isInitialLoad={isInitialLoad} compact={compact} />;
+  } else if (compact) {
+    body = (
+      <RouterLink className="explorer-home__summary-compact" to="/summary">
+        <div className="explorer-home__summary-body">
+          <SummaryLead summary={summary} />
+        </div>
+      </RouterLink>
+    );
+  } else {
+    body = <SummaryBody summary={summary} />;
+  }
 
   return (
     <Box as="section" className="explorer-home__summary" aria-label="Summary">
@@ -277,27 +234,7 @@ function SummaryWidget() {
       >
         Summary
       </Heading>
-      {isInitialLoad ? (
-        <div
-          className="explorer-home__summary-body explorer-home__summary-body--padded"
-          aria-busy="true"
-        >
-          <Skeleton height="72px" />
-          <Skeleton height="18px" mt={4} />
-          <Skeleton height="18px" mt={3} />
-          <Skeleton height="18px" mt={3} />
-        </div>
-      ) : error && !summary ? (
-        <div className="explorer-home__summary-body explorer-home__summary-body--padded">
-          <Text className="explorer-home__summary-error">Error: {error}</Text>
-        </div>
-      ) : !summary ? (
-        <div className="explorer-home__summary-body explorer-home__summary-body--padded">
-          <Text className="explorer-home__summary-empty">No summary header is stored yet.</Text>
-        </div>
-      ) : (
-        <SummaryBody summary={summary} />
-      )}
+      {body}
     </Box>
   );
 }

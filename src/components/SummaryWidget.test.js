@@ -60,11 +60,11 @@ const summary = {
   },
 };
 
-function renderWidget() {
+function renderWidget(props = {}) {
   return render(
     <ChakraProvider>
       <MemoryRouter>
-        <SummaryWidget />
+        <SummaryWidget {...props} />
       </MemoryRouter>
     </ChakraProvider>,
   );
@@ -76,16 +76,25 @@ describe('SummaryWidget', () => {
     renderWidget();
 
     expect(screen.getByRole('heading', { name: 'Summary' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '5160' })).toHaveAttribute('href', '/summary');
+    expect(screen.getByText('#1 – #5160')).toBeInTheDocument();
+    expect(screen.getByText(summary.summary_hash)).toBeInTheDocument();
+    expect(screen.getByText('Validators selected at height')).toBeInTheDocument();
+    expect(screen.getByText('Consensus param set at height:')).toBeInTheDocument();
+    expect(screen.queryByText('Validators changed')).not.toBeInTheDocument();
+    expect(screen.queryByText('Consensus params changed')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: '5162' })).toHaveAttribute('href', '/block/5162');
     expect(screen.getByRole('link', { name: '1' })).toHaveAttribute('href', '/summary');
-    expect(screen.getByText(summary.summary_hash)).toBeInTheDocument();
     expect(screen.getByText(summary.last_block_id.hash)).toBeInTheDocument();
-    expect(screen.getByText(`1 part · ${summary.last_block_id.parts.hash}`)).toBeInTheDocument();
-    expect(screen.getByText('22,020,096')).toBeInTheDocument();
-    expect(screen.getByText('2 days')).toHaveAttribute('title', '172800000000000');
-    expect(screen.getByText('ed25519')).toBeInTheDocument();
-    expect(screen.getByText('Protocol Version')).toBeInTheDocument();
+    expect(screen.queryByText(summary.last_block_id.parts.hash)).not.toBeInTheDocument();
+    expect(screen.queryByText(/1 part/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Max bytes')).not.toBeInTheDocument();
+    expect(screen.queryByText('Max gas')).not.toBeInTheDocument();
+    expect(screen.queryByText('Time iota')).not.toBeInTheDocument();
+    expect(screen.queryByText('Evidence max blocks')).not.toBeInTheDocument();
+    expect(screen.queryByText('Evidence max age')).not.toBeInTheDocument();
+    expect(screen.queryByText('Evidence max bytes')).not.toBeInTheDocument();
+    expect(screen.queryByText('Pub key types')).not.toBeInTheDocument();
+    expect(screen.queryByText('Protocol Version')).not.toBeInTheDocument();
 
     const proposer = screen.getByRole('link', {
       name: /00B808B6728B30E5AC2B3A0F3250BD53D0D09354/,
@@ -95,6 +104,18 @@ describe('SummaryWidget', () => {
       '/validator/0x00b808b6728b30e5ac2b3a0f3250bd53d0d09354',
     );
     expect(proposer.parentElement).toHaveTextContent('proposer');
+  });
+
+  test('shows only the height range and hash on the home widget', () => {
+    useChainSummary.mockReturnValue({ summary, error: null, isInitialLoad: false });
+    renderWidget({ compact: true });
+
+    expect(screen.getByText('#1 – #5160')).toBeInTheDocument();
+    expect(screen.getByText(summary.summary_hash)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /#1 – #5160/ })).toHaveAttribute('href', '/summary');
+    expect(screen.queryByText('Validators selected at height')).not.toBeInTheDocument();
+    expect(screen.queryByText(summary.last_block_id.hash)).not.toBeInTheDocument();
+    expect(screen.queryByText('Validators')).not.toBeInTheDocument();
   });
 
   test('says when no summary header is stored', () => {

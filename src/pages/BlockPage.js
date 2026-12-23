@@ -96,18 +96,6 @@ function BlockPage() {
             <span>HASH</span>
             <strong className="explorer-record__mono">{blockId.hash || 'N/A'}</strong>
           </div>
-          {blockId.parts && (
-            <div>
-              <span>PARTS TOTAL</span>
-              <strong>{blockId.parts.total}</strong>
-            </div>
-          )}
-          {blockId.parts && (
-            <div>
-              <span>PARTS HASH</span>
-              <strong className="explorer-record__mono">{blockId.parts.hash || 'N/A'}</strong>
-            </div>
-          )}
         </div>
       </section>
 
