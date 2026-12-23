@@ -112,6 +112,7 @@
   color: #fff;
   background: var(--lh-accent);
   border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0 !important;
 }
 
 .explorer-home-shell__brand-text {
@@ -246,11 +247,11 @@
 }
 
 .explorer-home__logo {
-  width: auto;
+  width: clamp(90px, 14vw, 142px);
   height: clamp(90px, 14vw, 142px);
   flex-shrink: 0;
-  object-fit: contain;
-  display: block;
+  font-size: clamp(2.8rem, 6vw, 4.4rem);
+  border-radius: 0 !important;
 }
 
 .explorer-home__intro-copy {
@@ -287,7 +288,10 @@
   }
 
   .explorer-home__logo {
+    width: 72px;
     height: 72px;
+    font-size: 2.2rem;
+    border-radius: 0 !important;
   }
 }
 

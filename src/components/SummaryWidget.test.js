@@ -75,7 +75,8 @@ describe('SummaryWidget', () => {
     useChainSummary.mockReturnValue({ summary, error: null, isInitialLoad: false });
     renderWidget();
 
-    expect(screen.getByRole('heading', { name: 'Summary' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Summary' })).not.toBeInTheDocument();
+    expect(screen.getByText('Summary height')).toBeInTheDocument();
     expect(screen.getByText('#1 – #5160')).toBeInTheDocument();
     expect(screen.getByText(summary.summary_hash)).toBeInTheDocument();
     expect(screen.getByText('Validators selected at height')).toBeInTheDocument();
@@ -110,6 +111,8 @@ describe('SummaryWidget', () => {
     useChainSummary.mockReturnValue({ summary, error: null, isInitialLoad: false });
     renderWidget({ compact: true });
 
+    expect(screen.queryByRole('heading', { name: 'Summary' })).not.toBeInTheDocument();
+    expect(screen.getByText('Summary height')).toBeInTheDocument();
     expect(screen.getByText('#1 – #5160')).toBeInTheDocument();
     expect(screen.getByText(summary.summary_hash)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /#1 – #5160/ })).toHaveAttribute('href', '/summary');

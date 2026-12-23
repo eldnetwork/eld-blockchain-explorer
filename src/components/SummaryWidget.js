@@ -1,5 +1,5 @@
 import { Link as RouterLink } from 'react-router-dom';
-import { Box, Heading, Skeleton, Text } from '@chakra-ui/react';
+import { Box, Skeleton, Text } from '@chakra-ui/react';
 import useChainSummary from '../hooks/useChainSummary';
 import { GENESIS_HEIGHT, isHeightInSummary } from '../utils/historyFloor';
 import { normalizeAccountAddress } from '../utils/accountAddress';
@@ -71,7 +71,7 @@ function SummaryLead({ summary }) {
   return (
     <div className="explorer-home__summary-lead">
       <div className="explorer-home__summary-lead-range">
-        <span className="explorer-home__stat-label">Height</span>
+        <span className="explorer-home__stat-label">Summary height</span>
         <strong>{summaryRangeLabel(summary.end_height)}</strong>
       </div>
       <div className="explorer-home__summary-lead-hash">
@@ -224,16 +224,6 @@ function SummaryWidget({ compact = false }) {
 
   return (
     <Box as="section" className="explorer-home__summary" aria-label="Summary">
-      <Heading
-        className="explorer-home__list-title"
-        as="h2"
-        size="lg"
-        lineHeight="1.2"
-        mt={0}
-        mb={4}
-      >
-        Summary
-      </Heading>
       {body}
     </Box>
   );

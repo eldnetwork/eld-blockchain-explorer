@@ -81,12 +81,11 @@ function HomePage() {
           gap={{ base: 3, md: 5 }}
         >
           <Box
-            as="img"
-            className="explorer-home__logo"
-            src="/images/cube_fire_400x400.png"
-            alt=""
+            className="explorer-home-shell__brand-mark explorer-home__logo"
             aria-hidden="true"
-          />
+          >
+            E
+          </Box>
           <VStack className="explorer-home__intro-copy" spacing={4} align="stretch" minW={0}>
             <Box className="explorer-home__hero">
               <Heading className="explorer-home__title" as="h1">
