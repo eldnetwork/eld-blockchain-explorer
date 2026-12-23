@@ -80,10 +80,7 @@ function HomePage() {
           justify="center"
           gap={{ base: 3, md: 5 }}
         >
-          <Box
-            className="explorer-home-shell__brand-mark explorer-home__logo"
-            aria-hidden="true"
-          >
+          <Box className="explorer-home-shell__brand-mark explorer-home__logo" aria-hidden="true">
             E
           </Box>
           <VStack className="explorer-home__intro-copy" spacing={4} align="stretch" minW={0}>
